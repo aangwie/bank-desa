@@ -33,7 +33,7 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-700/50">
-                    @forelse($requests as $req)
+                    @foreach($requests as $req)
                         <tr class="hover:bg-slate-700/20 transition-colors">
                             <td class="px-6 py-4">
                                 <div class="text-sm font-medium text-white">{{ $req->user->name }}</div>
@@ -64,13 +64,7 @@
                                 </div>
                             </td>
                         </tr>
-                    @empty
-                        <tr>
-                            <td colspan="5" class="px-6 py-12 text-center text-slate-500 italic text-sm">
-                                Tidak ada pengajuan pencairan yang menunggu persetujuan.
-                            </td>
-                        </tr>
-                    @endforelse
+                    @endforeach
                 </tbody>
             </table>
         </div>
@@ -93,7 +87,7 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-700/50">
-                    @forelse($history as $h)
+                    @foreach($history as $h)
                         <tr class="hover:bg-slate-700/20 transition-colors">
                             <td class="px-6 py-4">
                                 <div class="text-sm font-medium text-white">{{ $h->user->name }}</div>
@@ -133,13 +127,7 @@
                                 @endif
                             </td>
                         </tr>
-                    @empty
-                        <tr>
-                            <td colspan="6" class="px-6 py-12 text-center text-slate-500 italic text-sm">
-                                Belum ada riwayat pengajuan yang diproses.
-                            </td>
-                        </tr>
-                    @endforelse
+                    @endforeach
                 </tbody>
             </table>
         </div>

@@ -43,7 +43,6 @@ class PublicController extends Controller
             'email' => 'required|string|email|max:255|unique:users',
             'nik' => 'required|string|size:16|unique:users',
             'alamat' => 'required|string',
-            'kode' => 'required|string|size:5|unique:users',
             'phone' => 'required|string|max:20',
             'password' => 'required|string|min:8|confirmed',
             'ktp' => 'required|file|mimes:jpg,jpeg,png,pdf|max:512', // 512KB = ~500KB
@@ -54,13 +53,19 @@ class PublicController extends Controller
             $ktpPath = $request->file('ktp')->store('ktp_documents', 'public');
         }
 
+        // Generate unique 5-char hex code
+        do {
+            $kode = strtoupper(bin2hex(random_bytes(3))); // Generates 6 chars, we'll take 5
+            $kode = substr($kode, 0, 5);
+        } while (User::where('kode', $kode)->exists());
+
         User::create([
             'name' => $request->name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
             'nik' => $request->nik,
             'alamat' => $request->alamat,
-            'kode' => $request->kode,
+            'kode' => $kode,
             'phone' => $request->phone,
             'ktp_path' => $ktpPath,
             'role' => 'nasabah',

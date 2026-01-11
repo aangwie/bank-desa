@@ -78,12 +78,6 @@
                         <h3 class="text-white font-bold text-lg mb-4 border-b border-slate-700 pb-2">Keamanan & Verifikasi</h3>
                     </div>
 
-                    <div>
-                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Kode Internal (5 Karakter)</label>
-                        <input type="text" name="kode" value="{{ old('kode') }}" required maxlength="5"
-                               class="w-full bg-[#0f172a] border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all font-mono uppercase">
-                        <p class="text-[10px] text-slate-500 mt-1">Kode unik untuk identifikasi nasabah.</p>
-                    </div>
 
                     <div>
                         <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Upload KTP (Max 500KB)</label>
