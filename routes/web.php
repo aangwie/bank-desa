@@ -52,6 +52,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('registrations', [App\Http\Controllers\AdminRegistrationController::class, 'index'])->name('registrations.index');
         Route::post('registrations/{user}/approve', [App\Http\Controllers\AdminRegistrationController::class, 'approve'])->name('registrations.approve');
         Route::delete('registrations/{user}', [App\Http\Controllers\AdminRegistrationController::class, 'reject'])->name('registrations.reject');
+        Route::get('registrations/ktp/{user}', [App\Http\Controllers\AdminRegistrationController::class, 'showKtp'])->name('registrations.ktp');
     });
 
     Route::get('settings', [\App\Http\Controllers\SettingController::class, 'index'])->name('settings.index');

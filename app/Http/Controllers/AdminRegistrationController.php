@@ -14,7 +14,7 @@ class AdminRegistrationController extends Controller
             ->where('is_approved', false)
             ->orderBy('created_at', 'desc')
             ->get();
-            
+
         return view('admin.registrations.index', compact('pendingUsers'));
     }
 
@@ -34,4 +34,18 @@ class AdminRegistrationController extends Controller
         $user->delete();
         return redirect()->back()->with('success', 'Nasabah ditolak dan data dihapus.');
     }
+
+    public function showKtp(User $user)
+    {
+        if (!$user->ktp_path || !Storage::disk('public')->exists($user->ktp_path)) {
+            return response()->json(['error' => 'File tidak ditemukan'], 404);
+        }
+
+        $path = Storage::disk('public')->path($user->ktp_path);
+        $file = file_get_contents($path);
+        $mimeType = mime_content_type($path);
+
+        return response($file, 200)->header('Content-Type', $mimeType);
+    }
 }
+
