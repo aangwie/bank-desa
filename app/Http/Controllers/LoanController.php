@@ -1,0 +1,326 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Loan;
+use App\Models\LoanInstallment;
+use App\Models\User;
+use App\Models\Saving;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Carbon\Carbon;
+
+class LoanController extends Controller
+{
+    public function index(Request $request)
+    {
+        $user = Auth::user();
+        $query = Loan::with(['user', 'installments']);
+
+        if ($user->role === 'nasabah') {
+            $query->where('user_id', $user->id);
+        }
+
+        $loans = $query->orderBy('created_at', 'desc')->paginate(10);
+        $users = User::where('role', 'nasabah')->get();
+        $settings = \App\Models\Setting::all()->pluck('value', 'key');
+
+        return view('loans.index', compact('loans', 'users', 'settings'));
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'amount' => 'required|numeric|min:100000',
+            'duration' => 'required|integer|min:1|max:60',
+        ]);
+
+        $validated['user_id'] = Auth::id();
+        $validated['status'] = 'pending';
+        // Use global settings for default rates
+        $settings = \App\Models\Setting::all()->pluck('value', 'key');
+        $validated['interest_rate'] = $settings['interest_rate'] ?? 2.00;
+        $validated['savings_rate'] = $settings['savings_rate'] ?? 1.00;
+
+        Loan::create($validated);
+
+        return redirect()->route('loans.index')->with('success', 'Pengajuan pinjaman berhasil dikirim.');
+    }
+
+    public function show(Loan $loan)
+    {
+        $loan->load(['user', 'installments']);
+        return view('loans.show', compact('loan'));
+    }
+
+    public function approve(Request $request, Loan $loan)
+    {
+        if (!in_array(auth()->user()->role, ['admin', 'pengelola'])) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'interest_rate' => 'required|numeric|min:0',
+            'savings_rate' => 'required|numeric|min:0',
+        ]);
+
+        $loan->update([
+            'status' => 'approved',
+            'approved_at' => now(),
+            'interest_rate' => $validated['interest_rate'],
+            'savings_rate' => $validated['savings_rate'],
+        ]);
+
+        return back()->with('success', 'Pinjaman telah disetujui. Suku bunga dan simpanan wajib telah ditetapkan.');
+    }
+
+    public function disburse(Loan $loan)
+    {
+        if (!in_array(auth()->user()->role, ['admin', 'pengelola'])) {
+            abort(403);
+        }
+
+        if ($loan->status !== 'approved') {
+            return back()->with('error', 'Hanya pinjaman yang telah disetujui yang dapat dicairkan.');
+        }
+
+        $loan->update([
+            'status' => 'active',
+            'disbursed_at' => now(),
+        ]);
+
+        // Generate installments
+        $details = $loan->calculateMonthly();
+        for ($i = 1; $i <= $loan->duration; $i++) {
+            LoanInstallment::create([
+                'loan_id' => $loan->id,
+                'installment_number' => $i,
+                'amount_principal' => $details['principal'],
+                'amount_interest' => $details['interest'],
+                'amount_savings' => $details['savings'],
+                'total_amount' => $details['total'],
+                'due_date' => now()->addMonths($i),
+                'status' => 'unpaid',
+            ]);
+        }
+
+        return back()->with('success', 'Pinjaman telah dicairkan dan jadwal angsuran telah dibuat.');
+    }
+
+    public function payInstallment(Request $request, LoanInstallment $installment)
+    {
+        if ($installment->status === 'paid') {
+            return back()->with('error', 'Angsuran ini sudah dibayar.');
+        }
+
+        $minAmount = (int)$installment->total_amount;
+        $validated = $request->validate([
+            'amount_paid' => 'required|numeric|min:' . $minAmount,
+        ], [
+            'amount_paid.min' => 'Jumlah bayar minimal adalah Rp ' . number_format($minAmount, 0, ',', '.'),
+        ]);
+
+        $amountPaid = $validated['amount_paid'];
+        $excess = $amountPaid - $installment->total_amount;
+
+        $installment->update([
+            'status' => 'paid',
+            'paid_at' => now(),
+        ]);
+
+        // Move mandatory savings part to Savings table
+        Saving::create([
+            'user_id' => $installment->loan->user_id,
+            'loan_id' => $installment->loan_id,
+            'amount' => $installment->amount_savings,
+            'type' => 'mandatory',
+            'description' => "Simpanan wajib dari Pinjaman #" . $installment->loan_id . " Angsuran #" . $installment->installment_number,
+        ]);
+
+        // Record excess as voluntary savings
+        if ($excess > 0) {
+            Saving::create([
+                'user_id' => $installment->loan->user_id,
+                'loan_id' => $installment->loan_id,
+                'amount' => $excess,
+                'type' => 'voluntary',
+                'description' => "Kelebihan bayar Angsuran #{$installment->installment_number} (Pinjaman #{$installment->loan_id})",
+            ]);
+        }
+
+        // Check if all installments are paid
+        $loan = $installment->loan;
+        if ($loan->installments()->where('status', 'unpaid')->count() === 0) {
+            $loan->update(['status' => 'paid']);
+
+            // Bonus: Credit final interest to voluntary savings
+            Saving::create([
+                'user_id' => $loan->user_id,
+                'loan_id' => $loan->id,
+                'amount' => $installment->amount_interest,
+                'type' => 'voluntary',
+                'description' => "Bonus pelunasan: Pengembalian bunga angsuran terakhir (Pinjaman #{$loan->id})",
+            ]);
+        }
+
+        $message = 'Angsuran berhasil dibayar.';
+        if ($excess > 0) {
+            $message .= ' Kelebihan Rp ' . number_format($excess, 0, ',', '.') . ' dikreditkan ke tabungan sukarela.';
+        }
+
+        return back()->with('success', $message);
+    }
+
+    public function cancelInstallmentPayment(LoanInstallment $installment)
+    {
+        if (!in_array(auth()->user()->role, ['admin', 'pengelola'])) {
+            abort(403);
+        }
+
+        if ($installment->status === 'unpaid') {
+            return back()->with('error', 'Angsuran memang belum dibayar.');
+        }
+
+        // Delete the corresponding saving record
+        Saving::where('loan_id', $installment->loan_id)
+            ->where('user_id', $installment->loan->user_id)
+            ->where('amount', $installment->amount_savings)
+            ->where('type', 'mandatory')
+            ->where('description', 'like', "%Angsuran #{$installment->installment_number}%")
+            ->delete();
+
+        // Delete rebate bonus if exists
+        Saving::where('loan_id', $installment->loan_id)
+            ->where('user_id', $installment->loan->user_id)
+            ->where('amount', $installment->amount_interest)
+            ->where('type', 'voluntary')
+            ->where('description', 'like', "%Bonus pelunasan%")
+            ->delete();
+
+        // Delete excess payment if exists
+        Saving::where('loan_id', $installment->loan_id)
+            ->where('user_id', $installment->loan->user_id)
+            ->where('type', 'voluntary')
+            ->where('description', 'like', "%Kelebihan bayar Angsuran #{$installment->installment_number}%")
+            ->delete();
+
+        // Delete mitigation withdrawal if exists
+        Saving::where('loan_id', $installment->loan_id)
+            ->where('user_id', $installment->loan->user_id)
+            ->where('type', 'withdrawal')
+            ->where('description', 'like', "%Mitigasi risiko%Angsuran #{$installment->installment_number}%")
+            ->delete();
+
+        // Mark installment as unpaid
+        $installment->update([
+            'status' => 'unpaid',
+            'paid_at' => null,
+        ]);
+
+        // If the loan was marked as paid, set it back to active
+        $loan = $installment->loan;
+        if ($loan->status === 'paid') {
+            $loan->update(['status' => 'active']);
+        }
+
+        return back()->with('success', 'Pembayaran angsuran berhasil dibatalkan.');
+    }
+
+    public function destroy(Loan $loan)
+    {
+        if (auth()->user()->role !== 'admin') {
+            abort(403);
+        }
+
+        if ($loan->status === 'active') {
+            return back()->with('error', 'Cannot delete active loans.');
+        }
+
+        $loan->delete();
+        return redirect()->route('loans.index')->with('success', 'Pengajuan pinjaman berhasil dihapus.');
+    }
+
+    public function mitigate(LoanInstallment $installment)
+    {
+        if (!in_array(auth()->user()->role, ['admin', 'pengelola'])) {
+            abort(403);
+        }
+
+        if ($installment->status === 'paid') {
+            return back()->with('error', 'Angsuran sudah lunas.');
+        }
+
+        $user = $installment->loan->user;
+        // Sum all savings for this user (mandatory and voluntary)
+        $totalSavings = Saving::where('user_id', $user->id)->whereIn('type', ['mandatory', 'voluntary', 'mitigation'])->sum('amount');
+        $totalWithdrawals = Saving::where('user_id', $user->id)->where('type', 'withdrawal')->sum('amount');
+        $balance = $totalSavings - $totalWithdrawals;
+
+        if ($balance < $installment->total_amount) {
+            return back()->with('error', 'Saldo tabungan anggota tidak mencukupi untuk mitigasi (Saldo: Rp ' . number_format($balance, 0, ',', '.') . ').');
+        }
+
+        // Record the mitigation (withdrawal from savings)
+        Saving::create([
+            'user_id' => $user->id,
+            'loan_id' => $installment->loan_id,
+            'amount' => $installment->total_amount,
+            'type' => 'withdrawal',
+            'description' => "Mitigasi risiko: Pembayaran angsuran #{$installment->installment_number} via potong tabungan.",
+        ]);
+
+        // Mark installment as paid
+        $installment->update([
+            'status' => 'paid',
+            'paid_at' => now(),
+        ]);
+
+        // Since it's mitigation, we don't 'move' mandatory savings as it's already a withdrawal from existing balance
+        // Just check if loan is finished
+        $loan = $installment->loan;
+        if ($loan->installments()->where('status', 'unpaid')->count() === 0) {
+            $loan->update(['status' => 'paid']);
+
+            // Bonus: Credit final interest to voluntary savings
+            Saving::create([
+                'user_id' => $loan->user_id,
+                'loan_id' => $loan->id,
+                'amount' => $installment->amount_interest,
+                'type' => 'voluntary',
+                'description' => "Bonus pelunasan: Pengembalian bunga angsuran terakhir (Pinjaman #{$loan->id})",
+            ]);
+        }
+
+        return back()->with('success', 'Mitigasi berhasil. Angsuran dibayar menggunakan saldo tabungan.');
+    }
+
+    public function withdrawMandatory(Loan $loan)
+    {
+        $user = auth()->user();
+        if ($loan->user_id !== $user->id && !in_array($user->role, ['admin', 'pengelola'])) {
+            abort(403);
+        }
+
+        if ($loan->status !== 'paid') {
+            return back()->with('error', 'Tabungan wajib hanya dapat diambil setelah pinjaman lunas.');
+        }
+
+        $totalMandatory = Saving::where('loan_id', $loan->id)->where('type', 'mandatory')->sum('amount');
+        $withdrawn = Saving::where('loan_id', $loan->id)->where('type', 'withdrawal')->where('description', 'like', '%Pelunasan%')->sum('amount');
+        $claimable = $totalMandatory - $withdrawn;
+
+        if ($claimable <= 0) {
+            return back()->with('error', 'Tidak ada saldo tabungan wajib yang tersedia untuk diambil.');
+        }
+
+        Saving::create([
+            'user_id' => $loan->user_id,
+            'loan_id' => $loan->id,
+            'amount' => $claimable,
+            'type' => 'withdrawal',
+            'description' => "Penarikan tabungan wajib setelah pelunasan Pinjaman #{$loan->id}.",
+        ]);
+
+        return back()->with('success', 'Tabungan wajib berhasil ditarik ke saldo utama.');
+    }
+}
