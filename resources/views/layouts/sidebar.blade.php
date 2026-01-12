@@ -168,6 +168,10 @@
                         class="block py-2 text-sm {{ request()->routeIs('admin.system.whatsapp.*') ? 'text-blue-400' : 'text-slate-400 hover:text-slate-200' }} transition-colors">
                         WhatsApp API
                     </a>
+                    <a href="{{ route('admin.system.updates.index') }}"
+                        class="block py-2 text-sm {{ request()->routeIs('admin.system.updates.*') ? 'text-blue-400' : 'text-slate-400 hover:text-slate-200' }} transition-colors">
+                        Update System
+                    </a>
                 </div>
             </div>
         @endif

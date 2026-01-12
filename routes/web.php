@@ -68,6 +68,12 @@ Route::middleware(['auth'])->group(function () {
 
         Route::get('whatsapp', [\App\Http\Controllers\SystemSettingController::class, 'whatsapp'])->name('whatsapp.index');
         Route::post('whatsapp', [\App\Http\Controllers\SystemSettingController::class, 'updateWhatsapp'])->name('whatsapp.update');
+
+        // GitHub Updates
+        Route::get('updates', [\App\Http\Controllers\SystemUpdateController::class, 'index'])->name('updates.index');
+        Route::post('updates/settings', [\App\Http\Controllers\SystemUpdateController::class, 'updateSettings'])->name('updates.settings');
+        Route::get('updates/check', [\App\Http\Controllers\SystemUpdateController::class, 'check'])->name('updates.check');
+        Route::post('updates/pull', [\App\Http\Controllers\SystemUpdateController::class, 'pull'])->name('updates.pull');
     });
 
     Route::get('profile', [\App\Http\Controllers\ProfileController::class, 'index'])->name('profile.index');
