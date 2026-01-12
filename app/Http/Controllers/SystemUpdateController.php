@@ -139,10 +139,12 @@ class SystemUpdateController extends Controller
                 }
             }
 
-            // Pull with allow-unrelated-histories for fresh inits containing existing files
-            $output = $this->execGit("git pull origin $branch --allow-unrelated-histories");
+            // Force update structure: Fetch then Reset Hard
+            // This overwrites local changes and untracked files that conflict
+            $this->execGit("git fetch origin $branch");
+            $output = $this->execGit("git reset --hard origin/$branch");
             
-            return back()->with('success', 'Update berhasil! Output: ' . $output);
+            return back()->with('success', 'Update berhasil (Force Sync)! Output: ' . $output);
 
         } catch (\Exception $e) {
             return back()->with('error', 'Update gagal: ' . $e->getMessage());
