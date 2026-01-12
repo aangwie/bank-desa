@@ -15,10 +15,18 @@ class SystemUpdateController extends Controller
         ])->pluck('value', 'key');
 
         // Get current local commit hash
-        $currentCommit = $this->execGit('git rev-parse --short HEAD');
+        try {
+            $currentCommit = $this->execGit('git rev-parse --short HEAD');
+        } catch (\Exception $e) {
+            $currentCommit = 'Git repository not found check configuration';
+        }
         
         // Get generic status
-        $status = $this->execGit('git status --short');
+        try {
+            $status = $this->execGit('git status --short');
+        } catch (\Exception $e) {
+            $status = 'Not a git repository or git command failed.';
+        }
 
         return view('admin.system.update', compact('settings', 'currentCommit', 'status'));
     }
