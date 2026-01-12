@@ -74,6 +74,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('updates/settings', [\App\Http\Controllers\SystemUpdateController::class, 'updateSettings'])->name('updates.settings');
         Route::get('updates/check', [\App\Http\Controllers\SystemUpdateController::class, 'check'])->name('updates.check');
         Route::post('updates/pull', [\App\Http\Controllers\SystemUpdateController::class, 'pull'])->name('updates.pull');
+        Route::post('updates/icon', [\App\Http\Controllers\SystemUpdateController::class, 'uploadIcon'])->name('updates.icon');
     });
 
     Route::get('profile', [\App\Http\Controllers\ProfileController::class, 'index'])->name('profile.index');

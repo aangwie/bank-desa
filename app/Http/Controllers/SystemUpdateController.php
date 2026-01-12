@@ -129,4 +129,42 @@ class SystemUpdateController extends Controller
         
         return implode("\n", $output);
     }
+
+    public function uploadIcon(Request $request)
+    {
+        $request->validate([
+            'icon' => 'required|file|mimes:jpg,jpeg,png|max:400|dimensions:ratio=1/1',
+        ], [
+            'icon.max' => 'Ukuran file maksimal 400KB.',
+            'icon.dimensions' => 'Gambar harus berbentuk persegi (rasio 1:1).',
+            'icon.mimes' => 'Format file harus JPG, JPEG, atau PNG.',
+        ]);
+
+        try {
+            if ($request->hasFile('icon')) {
+                // Ensure directory exists
+                if (!\Illuminate\Support\Facades\Storage::disk('public')->exists('system')) {
+                    \Illuminate\Support\Facades\Storage::disk('public')->makeDirectory('system');
+                }
+
+                $file = $request->file('icon');
+                // Force filename to icon.png regardless of input (we'll rely on mime check) 
+                // but actually lets convert or just accept it. The requirement says jpg, png, jpeg.
+                // It's safer to store with extension if we want to serve correctly, BUT requirement implies 
+                // "uploaded icon ... used as favicon". Browsers need correct mime or flexible link.
+                // Let's stick to saving as 'icon.png' for simplicity if the source allows, or just 'icon' and serve correct mime?
+                // Simpler: Just save as 'icon.png' for now, most browsers handle renamed jpgs fine in img tags, 
+                // but for favicons it might be picky. 
+                // Re-reading plan: "Store in storage/app/public/system/icon.png".
+                
+                \Illuminate\Support\Facades\Storage::disk('public')->putFileAs('system', $file, 'icon.png');
+                
+                return back()->with('success', 'Icon aplikasi berhasil diperbarui.');
+            }
+            
+            return back()->with('error', 'File tidak ditemukan.');
+        } catch (\Exception $e) {
+            return back()->with('error', 'Gagal mengupload icon: ' . $e->getMessage());
+        }
+    }
 }

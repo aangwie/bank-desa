@@ -58,6 +58,40 @@
                     </div>
                 </div>
             </form>
+                </div>
+            </form>
+        </div>
+
+        <!-- Icon Configuration -->
+        <div class="bg-[#1e293b] rounded-3xl border border-slate-700/50 shadow-xl overflow-hidden p-6 h-fit">
+            <h3 class="text-xl font-bold text-white mb-4">Konfigurasi Icon Aplikasi</h3>
+            <div class="flex items-start gap-4 mb-4">
+                <div class="w-16 h-16 bg-slate-800 rounded-xl border border-slate-700 flex items-center justify-center overflow-hidden flex-shrink-0">
+                    <img src="{{ asset('storage/system/icon.png') }}?v={{ time() }}" alt="App Icon" 
+                        class="w-full h-full object-cover"
+                        onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                    <svg class="w-8 h-8 text-slate-500 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                </div>
+                <div class="text-xs text-slate-400">
+                    <p>Upload icon aplikasi (persegi, max 400KB). Icon ini akan digunakan sebagai Favicon dan Logo sistem.</p>
+                </div>
+            </div>
+            
+            <form action="{{ route('admin.system.updates.icon') }}" method="POST" enctype="multipart/form-data">
+                @csrf
+                <div class="space-y-4">
+                    <div>
+                        <input type="file" name="icon" accept=".jpg,.jpeg,.png" required
+                            class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-4 py-2 text-sm file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-blue-500/10 file:text-blue-400 hover:file:bg-blue-500/20">
+                    </div>
+                    <button type="submit"
+                        class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-xl transition-all shadow-lg hover:shadow-blue-500/20">
+                        Upload Icon
+                    </button>
+                </div>
+            </form>
         </div>
 
         <!-- Update Action -->
