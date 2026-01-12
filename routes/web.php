@@ -75,6 +75,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('updates/check', [\App\Http\Controllers\SystemUpdateController::class, 'check'])->name('updates.check');
         Route::post('updates/pull', [\App\Http\Controllers\SystemUpdateController::class, 'pull'])->name('updates.pull');
         Route::post('updates/icon', [\App\Http\Controllers\SystemUpdateController::class, 'uploadIcon'])->name('updates.icon');
+        Route::post('/updates/link-storage', [\App\Http\Controllers\SystemUpdateController::class, 'linkStorage'])->name('updates.link-storage');
     });
 
     Route::get('profile', [\App\Http\Controllers\ProfileController::class, 'index'])->name('profile.index');
