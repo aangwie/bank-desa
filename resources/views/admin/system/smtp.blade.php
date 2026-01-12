@@ -87,4 +87,22 @@
             </div>
         </form>
     </div>
+
+    <!-- Test Email Section -->
+    <div class="mt-8 bg-[#1e293b] rounded-3xl border border-slate-700/50 shadow-xl overflow-hidden p-6 max-w-2xl">
+        <h3 class="text-xl font-bold text-white mb-4">Uji Koneksi Email</h3>
+        <p class="text-slate-400 text-sm mb-4">Kirim email percobaan untuk memastikan konfigurasi SMTP sudah benar.</p>
+        
+        <form action="{{ route('admin.system.smtp.test') }}" method="POST" class="flex flex-col md:flex-row gap-4">
+            @csrf
+            <input type="email" name="test_email" required
+                class="flex-1 bg-slate-800 border border-slate-700 text-white rounded-xl px-4 py-3 focus:outline-none focus:border-blue-500 transition-colors"
+                placeholder="masukkan@email.tujuan">
+            
+            <button type="submit"
+                class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-xl transition-all shadow-lg hover:shadow-indigo-500/20 whitespace-nowrap">
+                Kirim Test Email
+            </button>
+        </form>
+    </div>
 @endsection

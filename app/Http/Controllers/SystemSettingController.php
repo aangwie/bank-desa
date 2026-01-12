@@ -58,4 +58,38 @@ class SystemSettingController extends Controller
 
         return back()->with('success', 'Konfigurasi WhatsApp berhasil disimpan.');
     }
+    public function testEmail(Request $request)
+    {
+        $request->validate(['test_email' => 'required|email']);
+        
+        $settings = Setting::whereIn('key', [
+            'smtp_host', 'smtp_port', 'smtp_username', 'smtp_password', 'smtp_encryption', 'smtp_from_address', 'smtp_from_name'
+        ])->pluck('value', 'key');
+
+        if(empty($settings['smtp_host'])) {
+            return back()->with('error', 'Konfigurasi SMTP belum lengkap.');
+        }
+
+        // Dynamically set config
+        config([
+            'mail.mailers.smtp.host' => $settings['smtp_host'],
+            'mail.mailers.smtp.port' => $settings['smtp_port'],
+            'mail.mailers.smtp.username' => $settings['smtp_username'],
+            'mail.mailers.smtp.password' => $settings['smtp_password'],
+            'mail.mailers.smtp.encryption' => $settings['smtp_encryption'],
+            'mail.from.address' => $settings['smtp_from_address'],
+            'mail.from.name' => $settings['smtp_from_name'],
+        ]);
+
+        try {
+            \Illuminate\Support\Facades\Mail::raw('Ini adalah email percobaan dari Sistem LKD.', function ($message) use ($request) {
+                $message->to($request->test_email)
+                        ->subject('Test Email Config');
+            });
+            
+            return back()->with('success', 'Email percobaan berhasil dikirim ke ' . $request->test_email);
+        } catch (\Exception $e) {
+            return back()->with('error', 'Gagal mengirim email: ' . $e->getMessage());
+        }
+    }
 }
