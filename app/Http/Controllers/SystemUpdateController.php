@@ -214,4 +214,23 @@ class SystemUpdateController extends Controller
             return back()->with('error', 'Gagal mengupload icon: ' . $e->getMessage());
         }
     }
+    public function linkStorage()
+    {
+        try {
+            // Attempt 1: Artisan command
+            \Illuminate\Support\Facades\Artisan::call('storage:link');
+            
+            return back()->with('success', 'Storage link berhasil dibuat (Artisan).');
+        } catch (\Exception $e) {
+             // Attempt 2: Manual symlink
+            try {
+                $target = storage_path('app/public');
+                $link = public_path('storage');
+                symlink($target, $link);
+                return back()->with('success', 'Storage link berhasil dibuat (Manual PHP).');
+            } catch (\Exception $manualEx) {
+                return back()->with('error', 'Gagal membuat storage link: ' . $e->getMessage() . ' | ' . $manualEx->getMessage());
+            }
+        }
+    }
 }
