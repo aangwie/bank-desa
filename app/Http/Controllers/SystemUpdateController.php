@@ -61,21 +61,43 @@ class SystemUpdateController extends Controller
         $token = $settings['github_token'];
         $branch = $settings['github_branch'] ?? 'main';
 
-        // Construct Auth URL
-        // Format: https://TOKEN@github.com/USER/REPO.git
-        // If user provided full URL like https://github.com/user/repo, strip it.
         $repoClean = str_replace(['https://github.com/', 'http://github.com/'], '', $repo);
         $repoClean = trim($repoClean, '/');
         
         $authUrl = "https://{$token}@github.com/{$repoClean}.git";
 
-        // Fetch
         try {
-            $this->execGit("git fetch $authUrl $branch");
+            // Check if git is initialized
+            if (!is_dir(base_path('.git'))) {
+                $this->initGit($authUrl);
+            } else {
+                // Update remote url just in case token changed
+                try {
+                    $this->execGit("git remote set-url origin $authUrl");
+                } catch (\Exception $e) {
+                    // Try adding if set-url failed (maybe remote doesn't exist)
+                    $this->execGit("git remote add origin $authUrl");
+                }
+            }
+
+            $this->execGit("git fetch origin $branch");
             
-            // Compare
-            // list commits that are in origin/$branch but not in HEAD
-            $commits = $this->execGit("git log HEAD..FETCH_HEAD --oneline --no-merges");
+            // Check if HEAD exists
+            try {
+                $this->execGit('git rev-parse HEAD');
+                $hasHead = true;
+            } catch (\Exception $e) {
+                $hasHead = false;
+            }
+
+            if ($hasHead) {
+                $commits = $this->execGit("git log HEAD..origin/$branch --oneline --no-merges");
+            } else {
+                // If no HEAD (fresh init), everything in remote is "new"
+                // Just listing last 10 commits as info
+                $commits = $this->execGit("git log origin/$branch -n 10 --oneline --no-merges");
+                $commits = "(Fresh Init - Showing last 10 remote commits)\n" . $commits;
+            }
             
             $count = $commits ? count(explode("\n", trim($commits))) : 0;
             
@@ -107,17 +129,32 @@ class SystemUpdateController extends Controller
         $authUrl = "https://{$token}@github.com/{$repoClean}.git";
 
         try {
-            // Pull
-            $output = $this->execGit("git pull $authUrl $branch");
-            
-            // Run migrations optionally? For safety, let's just do the pull.
-            // If needed: $this->execGit("php artisan migrate --force");
+             if (!is_dir(base_path('.git'))) {
+                $this->initGit($authUrl);
+            } else {
+                 try {
+                    $this->execGit("git remote set-url origin $authUrl");
+                } catch (\Exception $e) {
+                    $this->execGit("git remote add origin $authUrl");
+                }
+            }
+
+            // Pull with allow-unrelated-histories for fresh inits containing existing files
+            $output = $this->execGit("git pull origin $branch --allow-unrelated-histories");
             
             return back()->with('success', 'Update berhasil! Output: ' . $output);
 
         } catch (\Exception $e) {
             return back()->with('error', 'Update gagal: ' . $e->getMessage());
         }
+    }
+
+    private function initGit($remoteUrl)
+    {
+        $this->execGit("git init");
+        $this->execGit("git remote add origin $remoteUrl");
+        $this->execGit("git config user.email 'system@lkd.com'");
+        $this->execGit("git config user.name 'LKD System'");
     }
 
     private function execGit($command)
