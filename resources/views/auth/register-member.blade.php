@@ -110,5 +110,30 @@
             </form>
         </div>
     </div>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    @if(session('success_register'))
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            Swal.fire({
+                title: 'Pendaftaran Berhasil!',
+                text: 'Terima kasih telah mendaftar. Data Anda sedang kami proses. Silakan tunggu persetujuan admin untuk dapat login.',
+                icon: 'success',
+                showCancelButton: true,
+                confirmButtonText: 'Masuk / Login',
+                cancelButtonText: 'Kembali ke Beranda',
+                confirmButtonColor: '#3b82f6', // blue-500
+                cancelButtonColor: '#64748b', // slate-500
+                background: '#1e293b',
+                color: '#fff'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    window.location.href = "{{ route('login') }}";
+                } else if (result.dismiss === Swal.DismissReason.cancel) {
+                    window.location.href = "/";
+                }
+            });
+        });
+    </script>
+    @endif
 </body>
 </html>

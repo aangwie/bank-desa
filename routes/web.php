@@ -58,6 +58,18 @@ Route::middleware(['auth'])->group(function () {
     Route::get('settings', [\App\Http\Controllers\SettingController::class, 'index'])->name('settings.index');
     Route::post('settings', [\App\Http\Controllers\SettingController::class, 'update'])->name('settings.update');
 
+    Route::prefix('admin/system')->name('admin.system.')->group(function () {
+        Route::get('backup', [\App\Http\Controllers\BackupController::class, 'index'])->name('backup.index');
+        Route::post('backup', [\App\Http\Controllers\BackupController::class, 'store'])->name('backup.store');
+        Route::post('restore', [\App\Http\Controllers\BackupController::class, 'restore'])->name('backup.restore');
+
+        Route::get('smtp', [\App\Http\Controllers\SystemSettingController::class, 'smtp'])->name('smtp.index');
+        Route::post('smtp', [\App\Http\Controllers\SystemSettingController::class, 'updateSmtp'])->name('smtp.update');
+
+        Route::get('whatsapp', [\App\Http\Controllers\SystemSettingController::class, 'whatsapp'])->name('whatsapp.index');
+        Route::post('whatsapp', [\App\Http\Controllers\SystemSettingController::class, 'updateWhatsapp'])->name('whatsapp.update');
+    });
+
     Route::get('profile', [\App\Http\Controllers\ProfileController::class, 'index'])->name('profile.index');
     Route::post('profile/password', [\App\Http\Controllers\ProfileController::class, 'updatePassword'])->name('profile.password');
 

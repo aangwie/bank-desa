@@ -12,31 +12,27 @@
         <div class="overflow-x-auto">
             <table id="registrationsTable" class="w-full text-left border-collapse">
                 <thead>
-                    <tr
-                        class="bg-slate-800/50 border-b border-slate-700/50 text-slate-400 uppercase text-[10px] tracking-widest">
-                        <th class="px-6 py-4 font-bold">Data Diri</th>
-                        <th class="px-6 py-4 font-bold">Kontak</th>
-                        <th class="px-6 py-4 font-bold">Dokumen KTP</th>
-                        <th class="px-6 py-4 font-bold">Waktu Daftar</th>
-                        <th class="px-6 py-4 font-bold text-center">Aksi</th>
+                    <tr class="bg-slate-800/50 text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                        <th class="px-6 py-4">Data Diri</th>
+                        <th class="px-6 py-4">Kontak</th>
+                        <th class="px-6 py-4">Dokumen KTP</th>
+                        <th class="px-6 py-4">Waktu Daftar</th>
+                        <th class="px-6 py-4 text-center">Aksi</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-700/50">
-                    @forelse($pendingUsers as $user)
-                        <tr class="hover:bg-slate-700/20 transition-colors">
+                <tbody class="divide-y divide-slate-700/50 text-sm">
+                    @foreach($pendingUsers as $user)
+                        <tr class="hover:bg-slate-800/30 transition-colors">
                             <td class="px-6 py-4">
-                                <div class="text-sm font-medium text-white">{{ $user->name }}</div>
-                                <div class="text-[10px] font-mono text-slate-500 uppercase tracking-tighter">{{ $user->nik }}
-                                </div>
-                                <div class="text-xs text-slate-400 mt-1">{{ $user->alamat }}</div>
+                                <p class="text-slate-200">{{ $user->name }}</p>
+                                <p class="text-[10px] text-slate-500 font-mono uppercase tracking-tighter">{{ $user->nik }}</p>
+                                <p class="text-[10px] text-slate-500 mt-0.5">{{ $user->alamat }}</p>
                             </td>
-                            <td class="px-6 py-4 text-sm text-slate-300">
-                                <div>{{ $user->email }}</div>
-                                <div class="text-xs text-slate-500">{{ $user->phone }}</div>
-                                <div class="mt-1 flex items-center gap-1">
-                                    <span
-                                        class="bg-blue-500/10 text-blue-400 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider font-mono">CODE:
-                                        {{ $user->kode }}</span>
+                            <td class="px-6 py-4">
+                                <p class="text-slate-200">{{ $user->email }}</p>
+                                <p class="text-[10px] text-slate-500">{{ $user->phone }}</p>
+                                <div class="mt-1">
+                                    <span class="bg-blue-500/10 text-blue-400 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider font-mono">CODE: {{ $user->kode }}</span>
                                 </div>
                             </td>
                             <td class="px-6 py-4">
@@ -56,7 +52,7 @@
                                 @endif
                             </td>
 
-                            <td class="px-6 py-4 text-xs text-slate-500">
+                            <td class="px-6 py-4 text-slate-400 font-mono text-sm">
                                 {{ $user->created_at->format('d/m/Y H:i') }}
                             </td>
                             <td class="px-6 py-4">
@@ -82,13 +78,7 @@
                                 </div>
                             </td>
                         </tr>
-                    @empty
-                        <tr>
-                            <td colspan="5" class="px-6 py-12 text-center text-slate-500 italic text-sm">
-                                Tidak ada pendaftaran baru yang menunggu persetujuan.
-                            </td>
-                        </tr>
-                    @endforelse
+                    @endforeach
                 </tbody>
             </table>
         </div>

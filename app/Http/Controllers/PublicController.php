@@ -72,6 +72,6 @@ class PublicController extends Controller
             'is_approved' => false,
         ]);
 
-        return redirect()->route('login')->with('success', 'Pendaftaran berhasil. Silakan tunggu persetujuan admin sebelum dapat masuk ke sistem.');
+        return redirect()->route('public.register')->with('success_register', true);
     }
 }

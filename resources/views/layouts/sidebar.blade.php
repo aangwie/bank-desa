@@ -138,6 +138,38 @@
                 </svg>
                 <span x-show="!sidebarMinimized" x-transition.opacity class="ml-3 whitespace-nowrap">Suku Bunga</span>
             </a>
+
+            <!-- System Settings Dropdown -->
+            <div x-data="{ open: {{ request()->routeIs('admin.system.*') ? 'true' : 'false' }} }">
+                <button @click="open = !open" :class="sidebarMinimized ? 'justify-center px-0' : 'px-4'"
+                    class="flex items-center w-full py-3 {{ request()->routeIs('admin.system.*') ? 'text-blue-400' : 'hover:bg-slate-700/50 text-slate-400' }} rounded-xl transition-all duration-200">
+                    <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+                    </svg>
+                    <div x-show="!sidebarMinimized" class="flex-1 flex justify-between items-center ml-3">
+                        <span class="whitespace-nowrap">Pengaturan Sistem</span>
+                        <svg class="w-4 h-4 transition-transform duration-200" :class="open ? 'rotate-180' : ''" fill="none"
+                            stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                        </svg>
+                    </div>
+                </button>
+                <div x-show="open && !sidebarMinimized" x-transition.opacity class="space-y-1 pl-11 pr-4 mt-1">
+                    <a href="{{ route('admin.system.backup.index') }}"
+                        class="block py-2 text-sm {{ request()->routeIs('admin.system.backup.*') ? 'text-blue-400' : 'text-slate-400 hover:text-slate-200' }} transition-colors">
+                        Backup & Restore
+                    </a>
+                    <a href="{{ route('admin.system.smtp.index') }}"
+                        class="block py-2 text-sm {{ request()->routeIs('admin.system.smtp.*') ? 'text-blue-400' : 'text-slate-400 hover:text-slate-200' }} transition-colors">
+                        Smtp
+                    </a>
+                    <a href="{{ route('admin.system.whatsapp.index') }}"
+                        class="block py-2 text-sm {{ request()->routeIs('admin.system.whatsapp.*') ? 'text-blue-400' : 'text-slate-400 hover:text-slate-200' }} transition-colors">
+                        WhatsApp API
+                    </a>
+                </div>
+            </div>
         @endif
         @if(auth()->user()->role === 'pengelola')
             <a href="#" :class="sidebarMinimized ? 'justify-center px-0' : 'px-4'"
