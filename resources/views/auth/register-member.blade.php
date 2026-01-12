@@ -4,7 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pendaftaran Nasabah - LKD</title>
-    <link rel="icon" href="{{ asset('storage/system/icon.png') }}?v={{ time() }}" type="image/png">
+    @php
+        $iconPath = 'storage/system/icon.png';
+        $favicon = file_exists(public_path($iconPath)) ? asset($iconPath) . '?v=' . time() : asset('favicon.ico');
+    @endphp
+    <link rel="icon" href="{{ $favicon }}">
     <script src="https://unpkg.com/@tailwindcss/browser@4"></script>
     <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">

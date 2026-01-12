@@ -216,21 +216,57 @@ class SystemUpdateController extends Controller
     }
     public function linkStorage()
     {
-        try {
-            // Attempt 1: Artisan command
-            \Illuminate\Support\Facades\Artisan::call('storage:link');
-            
-            return back()->with('success', 'Storage link berhasil dibuat (Artisan).');
-        } catch (\Exception $e) {
-             // Attempt 2: Manual symlink
-            try {
-                $target = storage_path('app/public');
-                $link = public_path('storage');
-                symlink($target, $link);
-                return back()->with('success', 'Storage link berhasil dibuat (Manual PHP).');
-            } catch (\Exception $manualEx) {
-                return back()->with('error', 'Gagal membuat storage link: ' . $e->getMessage() . ' | ' . $manualEx->getMessage());
+        $target = storage_path('app/public');
+        $links = [];
+        
+        // 1. Standard Laravel public path
+        $links[] = public_path('storage');
+
+        // 2. Document Root (for shared hosting where public_path might be wrong)
+        if (isset($_SERVER['DOCUMENT_ROOT'])) {
+            $docRootLink = rtrim($_SERVER['DOCUMENT_ROOT'], '/\\') . DIRECTORY_SEPARATOR . 'storage';
+            if (!in_array($docRootLink, $links)) {
+                $links[] = $docRootLink;
             }
+        }
+
+        $results = [];
+        $errors = [];
+
+        foreach ($links as $link) {
+            try {
+                if (file_exists($link)) {
+                    $results[] = "Link exists: $link";
+                    continue;
+                }
+                
+                // Try symlink
+                if (@symlink($target, $link)) {
+                    $results[] = "Created: $link";
+                } else {
+                    // Start fallback copy if symlink fails (rare but possible on some Windows hosts without rights)
+                    // actually copy is bad for storage. Let's stick to error.
+                    $errors[] = "Failed to create symlink at: $link";
+                }
+            } catch (\Exception $e) {
+                $errors[] = "Error at $link: " . $e->getMessage();
+            }
+        }
+
+        // Also try artisan as a safe baseline if standard path failed
+        if (empty($results) && !empty($errors)) {
+            try {
+                \Illuminate\Support\Facades\Artisan::call('storage:link');
+                $results[] = "Artisan command executed successfully.";
+            } catch (\Exception $e) {
+                $errors[] = "Artisan command failed.";
+            }
+        }
+
+        if (empty($errors)) {
+            return back()->with('success', 'Storage linked! ' . implode(', ', $results));
+        } else {
+            return back()->with('warning', 'Partial success. ' . implode(', ', $results) . ' | Errors: ' . implode(', ', $errors));
         }
     }
 }
