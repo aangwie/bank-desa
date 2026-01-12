@@ -53,6 +53,13 @@ Route::middleware(['auth'])->group(function () {
         Route::post('registrations/{user}/approve', [App\Http\Controllers\AdminRegistrationController::class, 'approve'])->name('registrations.approve');
         Route::delete('registrations/{user}', [App\Http\Controllers\AdminRegistrationController::class, 'reject'])->name('registrations.reject');
         Route::get('registrations/ktp/{user}', [App\Http\Controllers\AdminRegistrationController::class, 'showKtp'])->name('registrations.ktp');
+    
+        // Management
+        Route::group(['prefix' => 'management', 'as' => 'management.'], function () {
+            Route::resource('capitals', \App\Http\Controllers\CapitalController::class)->except(['create', 'show', 'edit']);
+            Route::resource('profits', \App\Http\Controllers\ProfitController::class)->except(['create', 'show', 'edit']);
+            Route::resource('operationals', \App\Http\Controllers\OperationalController::class)->except(['create', 'show', 'edit']);
+        });
     });
 
     Route::get('settings', [\App\Http\Controllers\SettingController::class, 'index'])->name('settings.index');
@@ -65,9 +72,11 @@ Route::middleware(['auth'])->group(function () {
 
         Route::get('smtp', [\App\Http\Controllers\SystemSettingController::class, 'smtp'])->name('smtp.index');
         Route::post('smtp', [\App\Http\Controllers\SystemSettingController::class, 'updateSmtp'])->name('smtp.update');
+        Route::post('smtp/test', [\App\Http\Controllers\SystemSettingController::class, 'testEmail'])->name('smtp.test');
 
         Route::get('whatsapp', [\App\Http\Controllers\SystemSettingController::class, 'whatsapp'])->name('whatsapp.index');
         Route::post('whatsapp', [\App\Http\Controllers\SystemSettingController::class, 'updateWhatsapp'])->name('whatsapp.update');
+        Route::post('whatsapp/test', [\App\Http\Controllers\SystemSettingController::class, 'testWhatsapp'])->name('whatsapp.test');
 
         // GitHub Updates
         Route::get('updates', [\App\Http\Controllers\SystemUpdateController::class, 'index'])->name('updates.index');
@@ -81,17 +90,4 @@ Route::middleware(['auth'])->group(function () {
     Route::get('profile', [\App\Http\Controllers\ProfileController::class, 'index'])->name('profile.index');
     Route::post('profile/password', [\App\Http\Controllers\ProfileController::class, 'updatePassword'])->name('profile.password');
 
-    Route::prefix('financial')->name('financial.')->group(function () {
-        Route::get('capitals', [\App\Http\Controllers\CapitalController::class, 'index'])->name('capitals.index');
-        Route::post('capitals', [\App\Http\Controllers\CapitalController::class, 'store'])->name('capitals.store');
-        Route::delete('capitals/{capital}', [\App\Http\Controllers\CapitalController::class, 'destroy'])->name('capitals.destroy');
-
-        Route::get('profits', [\App\Http\Controllers\ProfitController::class, 'index'])->name('profits.index');
-
-        Route::get('expenses', [\App\Http\Controllers\OperationalExpenseController::class, 'index'])->name('expenses.index');
-        Route::post('expenses', [\App\Http\Controllers\OperationalExpenseController::class, 'store'])->name('expenses.store');
-        Route::delete('expenses/{expense}', [\App\Http\Controllers\OperationalExpenseController::class, 'destroy'])->name('expenses.destroy');
-        Route::post('expense-types', [\App\Http\Controllers\OperationalExpenseController::class, 'storeType'])->name('expenses.store-type');
-        Route::delete('expense-types/{type}', [\App\Http\Controllers\OperationalExpenseController::class, 'destroyType'])->name('expenses.destroy-type');
-    });
 });

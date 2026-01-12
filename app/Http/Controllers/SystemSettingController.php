@@ -92,4 +92,38 @@ class SystemSettingController extends Controller
             return back()->with('error', 'Gagal mengirim email: ' . $e->getMessage());
         }
     }
+
+    public function testWhatsapp(Request $request)
+    {
+        $request->validate([
+            'test_number' => 'required|string',
+            'test_message' => 'required|string',
+        ]);
+
+        $settings = Setting::whereIn('key', [
+            'wa_api_url', 'wa_api_key', 'wa_sender_number'
+        ])->pluck('value', 'key');
+
+        if(empty($settings['wa_api_url']) || empty($settings['wa_api_key'])) {
+            return back()->with('error', 'Konfigurasi WhatsApp belum lengkap.');
+        }
+
+        try {
+            // Updated payload based on user documentation
+            $response = \Illuminate\Support\Facades\Http::post($settings['wa_api_url'], [
+                'api_key' => $settings['wa_api_key'],
+                'nomor_pengirim' => $settings['wa_sender_number'],
+                'nomor_penerima' => $request->test_number,
+                'pesan' => $request->test_message,
+            ]);
+
+            if ($response->successful()) {
+                return back()->with('success', 'Pesan WhatsApp berhasil dikirim (Status: ' . $response->status() . '). Response: ' . $response->body());
+            } else {
+                return back()->with('error', 'Gagal mengirim pesan. Response: ' . $response->body());
+            }
+        } catch (\Exception $e) {
+            return back()->with('error', 'Gagal menghubungi server WhatsApp: ' . $e->getMessage());
+        }
+    }
 }

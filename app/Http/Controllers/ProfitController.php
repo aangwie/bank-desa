@@ -2,36 +2,57 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\LoanInstallment;
-use App\Models\OperationalExpense;
+use App\Models\Profit;
 use Illuminate\Http\Request;
 
 class ProfitController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        // Get all interest income from paid installments
-        $incomes = LoanInstallment::with('loan.user')
-            ->where('status', 'paid')
-            ->orderBy('paid_at', 'desc')
-            ->paginate(15, ['*'], 'income_page');
+        $query = Profit::query();
 
-        // Get all expenses from profit source
-        $expenses = OperationalExpense::with('expenseType')
-            ->where('source', 'laba')
-            ->orderBy('date', 'desc')
-            ->paginate(15, ['*'], 'expense_page');
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where('description', 'like', "%$search%")
+                  ->orWhere('source', 'like', "%$search%");
+        }
 
-        $totalIncome = LoanInstallment::where('status', 'paid')->sum('amount_interest');
-        $totalExpense = OperationalExpense::where('source', 'laba')->sum('amount');
-        $balance = $totalIncome - $totalExpense;
+        $profits = $query->orderBy('date', 'desc')->paginate(10);
 
-        return view('financial.profits.index', compact(
-            'incomes',
-            'expenses',
-            'totalIncome',
-            'totalExpense',
-            'balance'
-        ));
+        return view('admin.management.profits.index', compact('profits'));
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'amount' => 'required|numeric|min:0',
+            'source' => 'required|string|max:255',
+            'date' => 'required|date',
+            'description' => 'nullable|string',
+        ]);
+
+        Profit::create($validated);
+
+        return back()->with('success', 'Data Laba berhasil ditambahkan.');
+    }
+
+    public function update(Request $request, Profit $profit)
+    {
+        $validated = $request->validate([
+            'amount' => 'required|numeric|min:0',
+            'source' => 'required|string|max:255',
+            'date' => 'required|date',
+            'description' => 'nullable|string',
+        ]);
+
+        $profit->update($validated);
+
+        return back()->with('success', 'Data Laba berhasil diperbarui.');
+    }
+
+    public function destroy(Profit $profit)
+    {
+        $profit->delete();
+        return back()->with('success', 'Data Laba berhasil dihapus.');
     }
 }

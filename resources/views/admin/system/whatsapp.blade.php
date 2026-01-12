@@ -54,4 +54,34 @@
             </div>
         </form>
     </div>
+    <!-- Test Message Section -->
+    <div class="mt-8 bg-[#1e293b] rounded-3xl border border-slate-700/50 shadow-xl overflow-hidden p-6 max-w-2xl">
+        <h3 class="text-xl font-bold text-white mb-4">Uji Kirim Pesan WhatsApp</h3>
+        <p class="text-slate-400 text-sm mb-4">Kirim pesan percobaan untuk memastikan integrasi API berjalan lancar.</p>
+        
+        <form action="{{ route('admin.system.whatsapp.test') }}" method="POST">
+            @csrf
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-400 mb-2">Nomor Tujuan</label>
+                    <input type="text" name="test_number" required
+                        class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-4 py-3 focus:outline-none focus:border-blue-500 transition-colors"
+                        placeholder="08123xxxxxx / 628123xxxxxx">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-slate-400 mb-2">Pesan Percobaan</label>
+                    <textarea name="test_message" rows="3" required
+                        class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-4 py-3 focus:outline-none focus:border-blue-500 transition-colors">Halo, ini pesan percobaan dari Sistem LKD.</textarea>
+                </div>
+
+                <div class="flex justify-end pt-2">
+                    <button type="submit"
+                        class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-xl transition-all shadow-lg hover:shadow-indigo-500/20 whitespace-nowrap">
+                        Kirim Pesan
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
 @endsection

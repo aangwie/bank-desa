@@ -75,38 +75,37 @@
         </a>
 
         @if(in_array(auth()->user()->role, ['admin', 'pengelola']))
-            <div class="pt-4 pb-1" :class="sidebarMinimized ? 'flex justify-center' : ''">
-                <p x-show="!sidebarMinimized" x-transition.opacity
-                    class="px-4 text-[10px] font-bold text-slate-500 uppercase tracking-widest whitespace-nowrap">Manajemen
-                    Keuangan</p>
-                <div x-show="sidebarMinimized" class="h-px w-8 bg-slate-700/50"></div>
+            <!-- Management Dropdown -->
+            <div x-data="{ open: {{ request()->routeIs('admin.management.*') ? 'true' : 'false' }} }">
+                <button @click="open = !open" :class="sidebarMinimized ? 'justify-center px-0' : 'px-4'"
+                    class="flex items-center w-full py-3 {{ request()->routeIs('admin.management.*') ? 'text-blue-400' : 'hover:bg-slate-700/50 text-slate-400' }} rounded-xl transition-all duration-200">
+                    <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <div x-show="!sidebarMinimized" class="flex-1 flex justify-between items-center ml-3">
+                        <span class="whitespace-nowrap">Manajemen</span>
+                        <svg class="w-4 h-4 transition-transform duration-200" :class="open ? 'rotate-180' : ''" fill="none"
+                            stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                        </svg>
+                    </div>
+                </button>
+                <div x-show="open && !sidebarMinimized" x-transition.opacity class="space-y-1 pl-11 pr-4 mt-1">
+                    <a href="{{ route('admin.management.capitals.index') }}"
+                        class="block py-2 text-sm {{ request()->routeIs('admin.management.capitals.*') ? 'text-blue-400' : 'text-slate-400 hover:text-slate-200' }} transition-colors">
+                        Modal
+                    </a>
+                    <a href="{{ route('admin.management.profits.index') }}"
+                        class="block py-2 text-sm {{ request()->routeIs('admin.management.profits.*') ? 'text-blue-400' : 'text-slate-400 hover:text-slate-200' }} transition-colors">
+                        Laba
+                    </a>
+                    <a href="{{ route('admin.management.operationals.index') }}"
+                        class="block py-2 text-sm {{ request()->routeIs('admin.management.operationals.*') ? 'text-blue-400' : 'text-slate-400 hover:text-slate-200' }} transition-colors">
+                        Operasional
+                    </a>
+                </div>
             </div>
-            <a href="{{ route('financial.capitals.index') }}" :class="sidebarMinimized ? 'justify-center px-0' : 'px-4'"
-                class="flex items-center py-3 {{ request()->routeIs('financial.capitals.*') ? 'bg-blue-600/10 text-blue-400' : 'hover:bg-slate-700/50 text-slate-400' }} rounded-xl transition-all duration-200">
-                <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
-                </svg>
-                <span x-show="!sidebarMinimized" x-transition.opacity class="ml-3 whitespace-nowrap">Modal</span>
-            </a>
-
-            <a href="{{ route('financial.profits.index') }}" :class="sidebarMinimized ? 'justify-center px-0' : 'px-4'"
-                class="flex items-center py-3 {{ request()->routeIs('financial.profits.*') ? 'bg-blue-600/10 text-blue-400' : 'hover:bg-slate-700/50 text-slate-400' }} rounded-xl transition-all duration-200">
-                <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                <span x-show="!sidebarMinimized" x-transition.opacity class="ml-3 whitespace-nowrap">Laba</span>
-            </a>
-
-            <a href="{{ route('financial.expenses.index') }}" :class="sidebarMinimized ? 'justify-center px-0' : 'px-4'"
-                class="flex items-center py-3 {{ request()->routeIs('financial.expenses.*') ? 'bg-blue-600/10 text-blue-400' : 'hover:bg-slate-700/50 text-slate-400' }} rounded-xl transition-all duration-200">
-                <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z" />
-                </svg>
-                <span x-show="!sidebarMinimized" x-transition.opacity class="ml-3 whitespace-nowrap">Operasional</span>
-            </a>
 
             <a href="{{ route('admin.withdrawals.index') }}" :class="sidebarMinimized ? 'justify-center px-0' : 'px-4'"
                 class="flex items-center py-3 {{ request()->routeIs('admin.withdrawals.*') ? 'bg-blue-600/10 text-blue-400' : 'hover:bg-slate-700/50 text-slate-400' }} rounded-xl transition-all duration-200">

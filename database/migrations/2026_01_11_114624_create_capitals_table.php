@@ -14,8 +14,9 @@ return new class extends Migration
         Schema::create('capitals', function (Blueprint $table) {
             $table->id();
             $table->decimal('amount', 15, 2);
-            $table->enum('type', ['in', 'out'])->default('in'); // in for additions, out for deductions (e.g. expenses if taken from capital)
-            $table->string('description');
+            $table->string('source');
+            $table->date('date');
+            $table->text('description')->nullable();
             $table->timestamps();
         });
     }

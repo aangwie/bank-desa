@@ -8,7 +8,8 @@ class Capital extends Model
 {
     protected $fillable = [
         'amount',
-        'type',
+        'source',
+        'date',
         'description',
     ];
 }
