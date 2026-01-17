@@ -212,7 +212,7 @@
                         <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold text-sm">L</div>
                         <span class="text-lg font-bold text-white">LKD<span class="text-blue-500">System</span></span>
                     </div>
-                    <p class="text-slate-500 text-sm">© {{ date('Y') }} Layanan Keuangan Digital. All rights reserved.</p>
+                    <p class="text-slate-500 text-sm">© {{ date('Y') }} Layanan Keuangan Digital. All rights reserved. Developed by <a href="https://github.com/aangwie" target="_blank" class="text-blue-500 hover:underline">Aang Wirawan</a></p>
                 </div>
                 
                 <div class="flex gap-6">

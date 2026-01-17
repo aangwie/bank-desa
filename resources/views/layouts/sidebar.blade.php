@@ -30,17 +30,6 @@
             <span x-show="!sidebarMinimized" x-transition.opacity class="ml-3 whitespace-nowrap">Dashboard</span>
         </a>
 
-        @if(auth()->user()->role === 'admin')
-            <a href="{{ route('users.index') }}" :class="sidebarMinimized ? 'justify-center px-0' : 'px-4'"
-                class="flex items-center py-3 {{ request()->routeIs('users.*') ? 'bg-blue-600/10 text-blue-400' : 'hover:bg-slate-700/50 text-slate-400' }} rounded-xl transition-all duration-200">
-                <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path
-                        d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
-                </svg>
-                <span x-show="!sidebarMinimized" x-transition.opacity class="ml-3 whitespace-nowrap">Kelola Pengguna</span>
-            </a>
-        @endif
-
         <a href="{{ route('savings.index') }}" :class="sidebarMinimized ? 'justify-center px-0' : 'px-4'"
             class="flex items-center py-3 {{ request()->routeIs('savings.*') ? 'bg-blue-600/10 text-blue-400' : 'hover:bg-slate-700/50 text-slate-400' }} rounded-xl transition-all duration-200">
             <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -127,6 +116,14 @@
                     Anggota</span>
             </a>
 
+            <a href="{{ route('admin.reports.index') }}" :class="sidebarMinimized ? 'justify-center px-0' : 'px-4'"
+                class="flex items-center py-3 {{ request()->routeIs('admin.reports.*') ? 'bg-blue-600/10 text-blue-400' : 'hover:bg-slate-700/50 text-slate-400' }} rounded-xl transition-all duration-200">
+                <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                </svg>
+                <span x-show="!sidebarMinimized" x-transition.opacity class="ml-3 whitespace-nowrap">Laporan & Neraca</span>
+            </a>
+
             <a href="{{ route('settings.index') }}" :class="sidebarMinimized ? 'justify-center px-0' : 'px-4'"
                 class="flex items-center py-3 {{ request()->routeIs('settings.*') ? 'bg-blue-600/10 text-blue-400' : 'hover:bg-slate-700/50 text-slate-400' }} rounded-xl transition-all duration-200">
                 <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -174,14 +171,16 @@
                 </div>
             </div>
         @endif
-        @if(auth()->user()->role === 'pengelola')
-            <a href="#" :class="sidebarMinimized ? 'justify-center px-0' : 'px-4'"
-                class="flex items-center py-3 hover:bg-slate-700/50 rounded-xl transition-all duration-200 text-slate-400">
+
+        
+        @if(auth()->user()->role === 'admin')
+            <a href="{{ route('users.index') }}" :class="sidebarMinimized ? 'justify-center px-0' : 'px-4'"
+                class="flex items-center py-3 {{ request()->routeIs('users.*') ? 'bg-blue-600/10 text-blue-400' : 'hover:bg-slate-700/50 text-slate-400' }} rounded-xl transition-all duration-200">
                 <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
-                        d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                        d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
                 </svg>
-                <span x-show="!sidebarMinimized" x-transition.opacity class="ml-3 whitespace-nowrap">Laporan</span>
+                <span x-show="!sidebarMinimized" x-transition.opacity class="ml-3 whitespace-nowrap">Kelola Pengguna</span>
             </a>
         @endif
 

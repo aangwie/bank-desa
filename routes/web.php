@@ -60,6 +60,10 @@ Route::middleware(['auth'])->group(function () {
             Route::resource('profits', \App\Http\Controllers\ProfitController::class)->except(['create', 'show', 'edit']);
             Route::resource('operationals', \App\Http\Controllers\OperationalController::class)->except(['create', 'show', 'edit']);
         });
+
+        // Reports
+        Route::get('reports', [\App\Http\Controllers\ReportController::class, 'index'])->name('reports.index');
+        Route::get('reports/print', [\App\Http\Controllers\ReportController::class, 'print'])->name('reports.print');
     });
 
     Route::get('settings', [\App\Http\Controllers\SettingController::class, 'index'])->name('settings.index');
