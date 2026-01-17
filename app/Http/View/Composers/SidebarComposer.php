@@ -1,0 +1,38 @@
+<?php
+
+namespace App\Http\View\Composers;
+
+use Illuminate\View\View;
+use App\Models\WithdrawalRequest;
+use App\Models\User;
+use Illuminate\Support\Facades\Auth;
+
+class SidebarComposer
+{
+    /**
+     * Bind data to the view.
+     *
+     * @param  \Illuminate\View\View  $view
+     * @return void
+     */
+    public function compose(View $view)
+    {
+        $user = Auth::user();
+
+        if ($user && in_array($user->role, ['admin', 'pengelola'])) {
+            $pendingWithdrawals = WithdrawalRequest::where('status', 'pending')->count();
+            // Assuming 'is_approved' boolean is used for pending members (false = pending)
+            // or if there is a 'status' column. Based on User.php in chat history, it has 'is_approved'.
+            // Usually, 'is_approved' = 0 means pending approval.
+            $pendingMembers = User::where('role', '!=', 'admin') // Exclude admin if self-registration allows it
+                ->where('is_approved', false)
+                ->count();
+            
+            $view->with('pendingWithdrawals', $pendingWithdrawals);
+            $view->with('pendingMembers', $pendingMembers);
+        } else {
+             $view->with('pendingWithdrawals', 0);
+             $view->with('pendingMembers', 0);
+        }
+    }
+}

@@ -97,23 +97,35 @@
             </div>
 
             <a href="{{ route('admin.withdrawals.index') }}" :class="sidebarMinimized ? 'justify-center px-0' : 'px-4'"
-                class="flex items-center py-3 {{ request()->routeIs('admin.withdrawals.*') ? 'bg-blue-600/10 text-blue-400' : 'hover:bg-slate-700/50 text-slate-400' }} rounded-xl transition-all duration-200">
+                class="flex items-center py-3 {{ request()->routeIs('admin.withdrawals.*') ? 'bg-blue-600/10 text-blue-400' : 'hover:bg-slate-700/50 text-slate-400' }} rounded-xl transition-all duration-200 group relative">
                 <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                         d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                 </svg>
                 <span x-show="!sidebarMinimized" x-transition.opacity class="ml-3 whitespace-nowrap">Persetujuan
                     Pencairan</span>
+                @if(isset($pendingWithdrawals) && $pendingWithdrawals > 0)
+                    <span x-show="!sidebarMinimized" class="bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full ml-auto">
+                        {{ $pendingWithdrawals }}
+                    </span>
+                    <span x-show="sidebarMinimized" class="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full"></span>
+                @endif
             </a>
 
             <a href="{{ route('admin.registrations.index') }}" :class="sidebarMinimized ? 'justify-center px-0' : 'px-4'"
-                class="flex items-center py-3 {{ request()->routeIs('admin.registrations.*') ? 'bg-blue-600/10 text-blue-400' : 'hover:bg-slate-700/50 text-slate-400' }} rounded-xl transition-all duration-200">
+                class="flex items-center py-3 {{ request()->routeIs('admin.registrations.*') ? 'bg-blue-600/10 text-blue-400' : 'hover:bg-slate-700/50 text-slate-400' }} rounded-xl transition-all duration-200 group relative">
                 <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                         d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
                 </svg>
                 <span x-show="!sidebarMinimized" x-transition.opacity class="ml-3 whitespace-nowrap">Persetujuan
                     Anggota</span>
+                @if(isset($pendingMembers) && $pendingMembers > 0)
+                    <span x-show="!sidebarMinimized" class="bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full ml-auto">
+                        {{ $pendingMembers }}
+                    </span>
+                    <span x-show="sidebarMinimized" class="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full"></span>
+                @endif
             </a>
 
             <a href="{{ route('admin.reports.index') }}" :class="sidebarMinimized ? 'justify-center px-0' : 'px-4'"

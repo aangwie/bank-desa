@@ -97,7 +97,67 @@
             </table>
         </div>
     </div>
+    <!-- Withdrawal History -->
+    <div class="bg-[#1e293b] rounded-3xl border border-slate-700/50 overflow-hidden shadow-xl p-6 mt-6">
+        <div class="mb-6">
+            <h3 class="text-lg font-semibold text-white">Riwayat Pengajuan Pencairan</h3>
+            <p class="text-xs text-slate-400 mt-1">Status pengajuan pencairan saldo tabungan Anda.</p>
+        </div>
 
+        <div class="overflow-x-auto">
+            <table id="withdrawalsTable" class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-slate-800/50 text-xs font-semibold text-slate-400 uppercase tracking-wider text-center">
+                        <th class="px-6 py-4">Tanggal</th>
+                        @if(auth()->user()->role !== 'nasabah')
+                        <th class="px-6 py-4">Nasabah</th>
+                        @endif
+                        <th class="px-6 py-4 text-right">Jumlah (Rp)</th>
+                        <th class="px-6 py-4 text-center">Status</th>
+                        <th class="px-6 py-4">Catatan</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-700/50 text-sm">
+                    @foreach($withdrawalRequests as $request)
+                    <tr class="hover:bg-slate-800/30 transition-colors">
+                        <td class="px-6 py-4 text-slate-400">{{ $request->created_at->format('d M Y H:i') }}</td>
+                        @if(auth()->user()->role !== 'nasabah')
+                        <td class="px-6 py-4 text-slate-200">
+                            <div class="font-medium">{{ $request->user->name }}</div>
+                            <div class="text-[10px] text-slate-500 font-mono">{{ $request->user->kode }}</div>
+                        </td>
+                        @endif
+                        <td class="px-6 py-4 text-right font-semibold text-slate-200">
+                            Rp {{ number_format($request->amount, 0, ',', '.') }}
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            @if($request->status == 'pending')
+                                <span class="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider rounded-lg bg-yellow-400/10 text-yellow-400">
+                                    Pending
+                                </span>
+                            @elseif($request->status == 'approved')
+                                <span class="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider rounded-lg bg-green-400/10 text-green-400">
+                                    Disetujui
+                                </span>
+                            @elseif($request->status == 'rejected')
+                                <span class="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider rounded-lg bg-red-400/10 text-red-400">
+                                    Ditolak
+                                </span>
+                            @else
+                                <span class="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider rounded-lg bg-slate-400/10 text-slate-400">
+                                    {{ ucfirst($request->status) }}
+                                </span>
+                            @endif
+                        </td>
+                        <td class="px-6 py-4 text-slate-400 text-xs italic">
+                            {{ $request->admin_note ?? '-' }}
+                        </td>
+                    </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    </div>
 
     <!-- Modal Logic (Alpine.js) -->
     <div x-data="{ showModal: false }" @open-modal.window="if($event.detail === 'add-transaction') showModal = true"
@@ -168,7 +228,7 @@
     @push('scripts')
         <script>
             $(document).ready(function() {
-                $('#savingsTable').DataTable({
+                var tableConfig = {
                     responsive: true,
                     language: {
                         search: "Cari:",
@@ -183,8 +243,12 @@
                             next: "Selanjutnya",
                             previous: "Sebelumnya"
                         }
-                    }
-                });
+                    },
+                    order: [[0, 'desc']] // Sort by first column (Date) descending by default
+                };
+                
+                $('#savingsTable').DataTable(tableConfig);
+                $('#withdrawalsTable').DataTable(tableConfig);
             });
 
             function confirmDelete(e, form) {

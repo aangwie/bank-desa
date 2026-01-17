@@ -79,6 +79,7 @@
         </table>
     </div>
 
+    @if($reportType !== 'rekap')
     <div class="section page-break">
         <h3 class="text-lg font-bold mb-2">RINCIAN PINJAMAN CAIR</h3>
         <table>
@@ -139,6 +140,7 @@
             </tbody>
         </table>
     </div>
+    @endif
 
     <div class="mt-8 pt-8">
         <table style="border: none;">

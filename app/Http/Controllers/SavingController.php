@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Saving;
 use App\Models\User;
+use App\Models\WithdrawalRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -33,7 +34,18 @@ class SavingController extends Controller
             })
             ->value('total') ?? 0;
 
-        return view('savings.index', compact('savings', 'users', 'totalSavings'));
+        // Fetch withdrawal history
+        if ($user->role === 'nasabah') {
+            $withdrawalRequests = WithdrawalRequest::where('user_id', $user->id)
+                ->orderBy('updated_at', 'desc')
+                ->get();
+        } else {
+            $withdrawalRequests = WithdrawalRequest::with('user')
+                ->orderBy('updated_at', 'desc')
+                ->get();
+        }
+
+        return view('savings.index', compact('savings', 'users', 'totalSavings', 'withdrawalRequests'));
     }
 
     public function store(Request $request)

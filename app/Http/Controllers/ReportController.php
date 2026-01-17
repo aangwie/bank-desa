@@ -15,8 +15,21 @@ class ReportController extends Controller
 {
     public function index(Request $request)
     {
-        $startDate = $request->input('start_date', Carbon::now()->startOfMonth()->toDateString());
-        $endDate = $request->input('end_date', Carbon::now()->endOfMonth()->toDateString());
+        $mode = $request->input('mode', 'date');
+        $reportType = $request->input('report_type', 'detail');
+        $selectedMonth = $request->input('month', Carbon::now()->month);
+        $selectedYear = $request->input('year', Carbon::now()->year);
+
+        if ($mode == 'month') {
+            $startDate = Carbon::createFromDate($selectedYear, $selectedMonth, 1)->startOfMonth()->toDateString();
+            $endDate = Carbon::createFromDate($selectedYear, $selectedMonth, 1)->endOfMonth()->toDateString();
+        } elseif ($mode == 'year') {
+            $startDate = Carbon::createFromDate($selectedYear, 1, 1)->startOfYear()->toDateString();
+            $endDate = Carbon::createFromDate($selectedYear, 1, 1)->endOfYear()->toDateString();
+        } else {
+            $startDate = $request->input('start_date', Carbon::now()->startOfMonth()->toDateString());
+            $endDate = $request->input('end_date', Carbon::now()->endOfMonth()->toDateString());
+        }
 
         // 1. PINJAMAN (Loans)
         $loans = Loan::with('user')
@@ -56,14 +69,31 @@ class ReportController extends Controller
             'operationals', 
             'profits',
             'interestIncome',
-            'balanceSheet'
+            'balanceSheet',
+            'mode',
+            'reportType',
+            'selectedMonth',
+            'selectedYear'
         ));
     }
 
     public function print(Request $request)
     {
-        $startDate = $request->input('start_date', Carbon::now()->startOfMonth()->toDateString());
-        $endDate = $request->input('end_date', Carbon::now()->endOfMonth()->toDateString());
+        $mode = $request->input('mode', 'date');
+        $reportType = $request->input('report_type', 'detail');
+        $selectedMonth = $request->input('month', Carbon::now()->month);
+        $selectedYear = $request->input('year', Carbon::now()->year);
+
+        if ($mode == 'month') {
+            $startDate = Carbon::createFromDate($selectedYear, $selectedMonth, 1)->startOfMonth()->toDateString();
+            $endDate = Carbon::createFromDate($selectedYear, $selectedMonth, 1)->endOfMonth()->toDateString();
+        } elseif ($mode == 'year') {
+            $startDate = Carbon::createFromDate($selectedYear, 1, 1)->startOfYear()->toDateString();
+            $endDate = Carbon::createFromDate($selectedYear, 1, 1)->endOfYear()->toDateString();
+        } else {
+            $startDate = $request->input('start_date', Carbon::now()->startOfMonth()->toDateString());
+            $endDate = $request->input('end_date', Carbon::now()->endOfMonth()->toDateString());
+        }
 
         $loans = Loan::with('user')
             ->whereBetween('disbursed_at', [$startDate, $endDate])
@@ -92,7 +122,8 @@ class ReportController extends Controller
             'operationals', 
             'profits',
             'interestIncome',
-            'balanceSheet'
+            'balanceSheet',
+            'reportType'
         ));
     }
 

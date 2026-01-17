@@ -19,6 +19,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        \Illuminate\Support\Facades\View::composer(
+            'layouts.sidebar',
+            \App\Http\View\Composers\SidebarComposer::class
+        );
     }
 }
