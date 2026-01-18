@@ -14,6 +14,58 @@ Route::get('/', function () {
     return view('welcome');
 })->name('home');
 
+// TEMPORARY FIX ROUTE
+Route::get('/fix-db', function () {
+    try {
+        $log = [];
+        
+        // Ensure 'amount'
+        if (!Illuminate\Support\Facades\Schema::hasColumn('capitals', 'amount')) {
+            Illuminate\Support\Facades\Schema::table('capitals', function ($table) {
+                $table->decimal('amount', 15, 2)->default(0);
+            });
+            $log[] = "Added 'amount' column.";
+        }
+
+        // Ensure 'source'
+        if (!Illuminate\Support\Facades\Schema::hasColumn('capitals', 'source')) {
+            Illuminate\Support\Facades\Schema::table('capitals', function ($table) {
+                $table->string('source')->default('Unknown');
+            });
+            $log[] = "Added 'source' column.";
+        }
+
+        // Ensure 'date'
+        if (!Illuminate\Support\Facades\Schema::hasColumn('capitals', 'date')) {
+            Illuminate\Support\Facades\Schema::table('capitals', function ($table) {
+                $table->date('date')->nullable();
+            });
+            $log[] = "Added 'date' column.";
+            
+            // Populate date
+            Illuminate\Support\Facades\DB::statement('UPDATE capitals SET date = DATE(created_at) WHERE date IS NULL');
+            $log[] = "Populated 'date' column from created_at.";
+        }
+
+        // Ensure 'description'
+        if (!Illuminate\Support\Facades\Schema::hasColumn('capitals', 'description')) {
+            Illuminate\Support\Facades\Schema::table('capitals', function ($table) {
+                $table->text('description')->nullable();
+            });
+            $log[] = "Added 'description' column.";
+        }
+        
+        if (empty($log)) {
+            return "Database check complete. All columns already exist. You are good to go!";
+        }
+
+        return "Database fixed successfully! Changes: <br>" . implode("<br>", $log);
+
+    } catch (\Exception $e) {
+        return "Error fixing database: " . $e->getMessage();
+    }
+});
+
 Route::middleware('guest')->group(function () {
     Route::get('login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('login', [AuthController::class, 'login']);
