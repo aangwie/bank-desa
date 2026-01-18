@@ -9,6 +9,7 @@ class Operational extends Model
     protected $fillable = [
         'amount',
         'type',
+        'source_type',
         'date',
         'description',
     ];

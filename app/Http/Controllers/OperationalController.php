@@ -26,6 +26,7 @@ class OperationalController extends Controller
         $validated = $request->validate([
             'amount' => 'required|numeric|min:0',
             'type' => 'required|in:pemasukan,pengeluaran',
+            'source_type' => 'required|in:capital,profit',
             'date' => 'required|date',
             'description' => 'nullable|string',
         ]);
@@ -40,6 +41,7 @@ class OperationalController extends Controller
         $validated = $request->validate([
             'amount' => 'required|numeric|min:0',
             'type' => 'required|in:pemasukan,pengeluaran',
+            'source_type' => 'required|in:capital,profit',
             'date' => 'required|date',
             'description' => 'nullable|string',
         ]);

@@ -13,6 +13,7 @@
         id: null,
         amount: '',
         type: 'pengeluaran',
+        source_type: 'capital',
         date: '{{ date('Y-m-d') }}',
         description: ''
     },
@@ -26,6 +27,7 @@
                 id: data.id,
                 amount: data.amount,
                 type: data.type,
+                source_type: data.source_type,
                 date: data.date,
                 description: data.description
             };
@@ -42,6 +44,7 @@
             id: null,
             amount: '',
             type: 'pengeluaran',
+            source_type: 'capital',
             date: '{{ date('Y-m-d') }}',
             description: ''
         };
@@ -82,6 +85,7 @@
                     <tr>
                         <th class="px-6 py-4">Tanggal</th>
                         <th class="px-6 py-4">Tipe</th>
+                        <th class="px-6 py-4">Sumber</th>
                         <th class="px-6 py-4">Keterangan</th>
                         <th class="px-6 py-4 text-right">Jumlah</th>
                         <th class="px-6 py-4 text-center">Aksi</th>
@@ -95,6 +99,11 @@
                                 <span class="px-2 py-1 rounded-full text-xs font-semibold 
                                     {{ $op->type == 'pemasukan' ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400' }}">
                                     {{ ucfirst($op->type) }}
+                                </span>
+                            </td>
+                            <td class="px-6 py-4">
+                                <span class="px-2 py-1 rounded-full text-xs font-semibold bg-slate-700 text-slate-300">
+                                    {{ $op->source_type == 'capital' ? 'Modal' : 'Laba' }}
                                 </span>
                             </td>
                             <td class="px-6 py-4">{{ $op->description ?? '-' }}</td>
@@ -171,6 +180,15 @@
                             class="w-full bg-slate-900/50 border border-slate-600 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500 transition-colors">
                             <option value="pemasukan">Pemasukan</option>
                             <option value="pengeluaran">Pengeluaran</option>
+                        </select>
+                    </div>
+
+                    <div x-show="formData.type == 'pengeluaran'">
+                        <label class="block text-sm font-medium text-slate-400 mb-1">Sumber Dana</label>
+                        <select name="source_type" x-model="formData.source_type" required
+                            class="w-full bg-slate-900/50 border border-slate-600 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500 transition-colors">
+                            <option value="capital">Modal</option>
+                            <option value="profit">Laba</option>
                         </select>
                     </div>
 
