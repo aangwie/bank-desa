@@ -18,8 +18,10 @@ class ProfitController extends Controller
         }
 
         $profits = $query->orderBy('date', 'desc')->paginate(10);
+        
+        $totalAvailable = Profit::sum('amount');
 
-        return view('admin.management.profits.index', compact('profits'));
+        return view('admin.management.profits.index', compact('profits', 'totalAvailable'));
     }
 
     public function store(Request $request)

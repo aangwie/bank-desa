@@ -62,6 +62,14 @@
         </button>
     </div>
 
+    <!-- Balance Summary -->
+    <div class="mb-6">
+        <div class="bg-green-600/10 border border-green-500/20 rounded-xl p-6">
+            <h3 class="text-green-400 text-sm font-medium mb-1">Total Laba Tersedia</h3>
+            <p class="text-2xl font-bold text-white">Rp {{ number_format($totalAvailable, 0, ',', '.') }}</p>
+        </div>
+    </div>
+
     <!-- Search & Filter -->
     <div class="bg-slate-800 rounded-xl border border-slate-700 overflow-hidden mb-6">
         <div class="p-6 border-b border-slate-700">
@@ -93,7 +101,9 @@
                             <td class="px-6 py-4 whitespace-nowrap">{{ \Carbon\Carbon::parse($profit->date)->format('d/m/Y') }}</td>
                             <td class="px-6 py-4">{{ $profit->source }}</td>
                             <td class="px-6 py-4">{{ $profit->description ?? '-' }}</td>
-                            <td class="px-6 py-4 text-right font-medium">Rp {{ number_format($profit->amount, 0, ',', '.') }}</td>
+                            <td class="px-6 py-4 text-right font-medium {{ $profit->amount < 0 ? 'text-red-400' : 'text-green-400' }}">
+                                Rp {{ number_format($profit->amount, 0, ',', '.') }}
+                            </td>
                             <td class="px-6 py-4 text-center">
                                 <div class="flex justify-center gap-2">
                                     <button @click="openModal('edit', {{ $profit }})" 
