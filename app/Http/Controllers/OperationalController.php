@@ -3,7 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Operational;
+use App\Models\Capital;
+use App\Models\Profit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class OperationalController extends Controller
 {
@@ -17,8 +20,12 @@ class OperationalController extends Controller
         }
 
         $operationals = $query->orderBy('date', 'desc')->paginate(10);
+        
+        // Calculate available balances
+        $capitalBalance = Capital::sum('amount');
+        $profitBalance = Profit::sum('amount');
 
-        return view('admin.management.operationals.index', compact('operationals'));
+        return view('admin.management.operationals.index', compact('operationals', 'capitalBalance', 'profitBalance'));
     }
 
     public function store(Request $request)
@@ -31,9 +38,39 @@ class OperationalController extends Controller
             'description' => 'nullable|string',
         ]);
 
-        Operational::create($validated);
+        return DB::transaction(function () use ($validated) {
+            // Check balance if expenditure
+            if ($validated['type'] === 'pengeluaran') {
+                $balance = $validated['source_type'] === 'capital' 
+                    ? Capital::sum('amount') 
+                    : Profit::sum('amount');
+                
+                if ($validated['amount'] > $balance) {
+                    return back()->with('error', 'Saldo ' . ($validated['source_type'] === 'capital' ? 'Modal' : 'Laba') . ' tidak mencukupi.');
+                }
+            }
 
-        return back()->with('success', 'Data Operasional berhasil ditambahkan.');
+            $operational = Operational::create($validated);
+
+            // Sync with Capital/Profit if expenditure
+            if ($validated['type'] === 'pengeluaran') {
+                $data = [
+                    'operational_id' => $operational->id,
+                    'amount' => -$validated['amount'], // Negative amount
+                    'source' => 'Biaya Operasional',
+                    'date' => $validated['date'],
+                    'description' => 'Biaya Operasional: ' . ($validated['description'] ?? '-'),
+                ];
+
+                if ($validated['source_type'] === 'capital') {
+                    Capital::create($data);
+                } else {
+                    Profit::create($data);
+                }
+            }
+
+            return back()->with('success', 'Data Operasional berhasil ditambahkan.');
+        });
     }
 
     public function update(Request $request, Operational $operational)
@@ -46,14 +83,65 @@ class OperationalController extends Controller
             'description' => 'nullable|string',
         ]);
 
-        $operational->update($validated);
+        return DB::transaction(function () use ($request, $operational, $validated) {
+            // Revert previous deduction logic first (simplest way is to remove old link and re-check)
+            // But we need to check balance closely.
+            
+            // 1. Delete linked Capital/Profit record
+            Capital::where('operational_id', $operational->id)->delete();
+            Profit::where('operational_id', $operational->id)->delete();
+            
+            // 2. Check new balance
+            if ($validated['type'] === 'pengeluaran') {
+                $balance = $validated['source_type'] === 'capital' 
+                    ? Capital::sum('amount') 
+                    : Profit::sum('amount');
+                
+                if ($validated['amount'] > $balance) {
+                    // Start transaction rollback by throwing exception or return error, but here we perform checks before
+                    // Since we already deleted the old record inside transaction, the balance is "restored" temporarily
+                     // Wait, if we deleted above, the balance IS restored. So we are good to check.
+                }
+                 if ($validated['amount'] > $balance) {
+                    // Rollback relies on exception
+                     throw new \Exception('Saldo ' . ($validated['source_type'] === 'capital' ? 'Modal' : 'Laba') . ' tidak mencukupi.');
+                }
+            }
 
-        return back()->with('success', 'Data Operasional berhasil diperbarui.');
+            $operational->update($validated);
+
+            // 3. Create new linked Record
+            if ($validated['type'] === 'pengeluaran') {
+                $data = [
+                    'operational_id' => $operational->id,
+                    'amount' => -$validated['amount'],
+                    'source' => 'Biaya Operasional',
+                    'date' => $validated['date'],
+                    'description' => 'Biaya Operasional: ' . ($validated['description'] ?? '-'),
+                ];
+
+                if ($validated['source_type'] === 'capital') {
+                    Capital::create($data);
+                } else {
+                    Profit::create($data);
+                }
+            }
+            
+            return back()->with('success', 'Data Operasional berhasil diperbarui.');
+
+        });
     }
 
     public function destroy(Operational $operational)
     {
-        $operational->delete();
+        DB::transaction(function () use ($operational) {
+            // Delete linked records first
+            Capital::where('operational_id', $operational->id)->delete();
+            Profit::where('operational_id', $operational->id)->delete();
+            
+            $operational->delete();
+        });
+        
         return back()->with('success', 'Data Operasional berhasil dihapus.');
     }
 }
