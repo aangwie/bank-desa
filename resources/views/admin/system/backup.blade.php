@@ -102,8 +102,11 @@
         </div>
     </div>
 
+@endsection
+
+@push('scripts')
     <!-- Reset Confirmation Modal -->
-    <div id="resetModal" class="fixed inset-0 z-50 hidden overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+    <div id="resetModal" class="fixed inset-0 z-[100] hidden overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
         <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
             <div class="fixed inset-0 bg-gray-900 bg-opacity-75 transition-opacity" aria-hidden="true" onclick="closeResetModal()"></div>
 
@@ -160,3 +163,4 @@
             document.getElementById('resetModal').classList.add('hidden');
         }
     </script>
+@endpush
