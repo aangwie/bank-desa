@@ -12,13 +12,36 @@ return new class extends Migration
      */
     public function up(): void
     {
+        // 1. Ensure 'amount' column exists
+        if (!Schema::hasColumn('capitals', 'amount')) {
+            Schema::table('capitals', function (Blueprint $table) {
+                $table->decimal('amount', 15, 2)->default(0);
+            });
+        }
+
+        // 2. Ensure 'source' column exists
+        if (!Schema::hasColumn('capitals', 'source')) {
+            Schema::table('capitals', function (Blueprint $table) {
+                $table->string('source')->default('Unknown');
+            });
+        }
+
+        // 3. Ensure 'date' column exists
         if (!Schema::hasColumn('capitals', 'date')) {
             Schema::table('capitals', function (Blueprint $table) {
-                $table->date('date')->nullable()->after('source');
+                // Not using 'after' to avoid errors if previous columns are missing during this specific statement context
+                $table->date('date')->nullable();
             });
             
             // Populate date from created_at for existing records
             DB::statement('UPDATE capitals SET date = DATE(created_at) WHERE date IS NULL');
+        }
+
+        // 4. Ensure 'description' column exists
+        if (!Schema::hasColumn('capitals', 'description')) {
+            Schema::table('capitals', function (Blueprint $table) {
+                $table->text('description')->nullable();
+            });
         }
     }
 
@@ -27,10 +50,19 @@ return new class extends Migration
      */
     public function down(): void
     {
-        if (Schema::hasColumn('capitals', 'date')) {
-            Schema::table('capitals', function (Blueprint $table) {
+        Schema::table('capitals', function (Blueprint $table) {
+            if (Schema::hasColumn('capitals', 'date')) {
                 $table->dropColumn('date');
-            });
-        }
+            }
+            if (Schema::hasColumn('capitals', 'source')) {
+                $table->dropColumn('source');
+            }
+             if (Schema::hasColumn('capitals', 'amount')) {
+                $table->dropColumn('amount');
+            }
+             if (Schema::hasColumn('capitals', 'description')) {
+                $table->dropColumn('description');
+            }
+        });
     }
 };
