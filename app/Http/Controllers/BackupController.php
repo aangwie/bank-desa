@@ -89,4 +89,45 @@ class BackupController extends Controller
             return back()->with('error', 'Gagal merestore database: ' . $e->getMessage());
         }
     }
+    public function reset(Request $request)
+    {
+        $request->validate([
+            'admin_password' => 'required',
+        ]);
+
+        // Verify Admin Password
+        $user = auth()->user();
+        if (!\Illuminate\Support\Facades\Hash::check($request->admin_password, $user->password)) {
+            return back()->with('error', 'Password admin salah. Konfirmasi gagal.');
+        }
+
+        try {
+            DB::statement('SET FOREIGN_KEY_CHECKS=0;');
+
+            $tables = DB::select('SHOW TABLES');
+            $dbName = config('database.connections.mysql.database');
+            $tableKey = "Tables_in_" . $dbName;
+
+            foreach ($tables as $table) {
+                // Determine the correct property to access depending on fetch mode
+                // usually it is Tables_in_dbname
+                $tableName = $table->$tableKey ?? current((array)$table);
+
+                if ($tableName !== 'users' && $tableName !== 'migrations') {
+                    DB::table($tableName)->truncate();
+                }
+            }
+
+            DB::statement('SET FOREIGN_KEY_CHECKS=1;');
+
+            Log::info("Database reset by user ID: " . $user->id);
+
+            return back()->with('success', 'Database berhasil direset. Semua data kecuali User telah dihapus.');
+
+        } catch (\Exception $e) {
+            DB::statement('SET FOREIGN_KEY_CHECKS=1;');
+            Log::error("Database reset failed: " . $e->getMessage());
+            return back()->with('error', 'Gagal mereset database: ' . $e->getMessage());
+        }
+    }
 }
