@@ -11,7 +11,8 @@
     formMethod: 'POST',
     formData: {
         id: null,
-        amount: '',
+        credit: '',
+        debit: '',
         source: '',
         date: '{{ date('Y-m-d') }}',
         description: ''
@@ -24,7 +25,8 @@
         if (mode === 'edit' && data) {
             this.formData = {
                 id: data.id,
-                amount: data.amount,
+                credit: data.credit,
+                debit: data.debit,
                 source: data.source,
                 date: data.date,
                 description: data.description
@@ -40,7 +42,8 @@
     resetForm() {
         this.formData = {
             id: null,
-            amount: '',
+            credit: '',
+            debit: '',
             source: '',
             date: '{{ date('Y-m-d') }}',
             description: ''
@@ -66,7 +69,7 @@
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
         <div class="bg-slate-800 p-6 rounded-xl border border-slate-700">
             <h3 class="text-slate-400 text-sm font-medium">Total Modal</h3>
-            <p class="text-2xl font-bold text-white mt-2">Rp {{ number_format($capitals->sum('amount'), 0, ',', '.') }}</p>
+            <p class="text-2xl font-bold text-white mt-2">Rp {{ number_format(\App\Models\Capital::sum('amount'), 0, ',', '.') }}</p>
         </div>
     </div>
 
@@ -91,6 +94,8 @@
                         <th class="px-6 py-4">Tanggal</th>
                         <th class="px-6 py-4">Sumber</th>
                         <th class="px-6 py-4">Keterangan</th>
+                        <th class="px-6 py-4 text-right">Kredit</th>
+                        <th class="px-6 py-4 text-right">Debet</th>
                         <th class="px-6 py-4 text-right">Jumlah</th>
                         <th class="px-6 py-4 text-center">Aksi</th>
                     </tr>
@@ -101,7 +106,15 @@
                             <td class="px-6 py-4 whitespace-nowrap">{{ \Carbon\Carbon::parse($capital->date)->format('d/m/Y') }}</td>
                             <td class="px-6 py-4">{{ $capital->source }}</td>
                             <td class="px-6 py-4">{{ $capital->description ?? '-' }}</td>
-                            <td class="px-6 py-4 text-right font-medium">Rp {{ number_format($capital->amount, 0, ',', '.') }}</td>
+                            <td class="px-6 py-4 text-right font-medium text-green-400">{{ $capital->credit > 0 ? 'Rp ' . number_format($capital->credit, 0, ',', '.') : '-' }}</td>
+                            <td class="px-6 py-4 text-right font-medium text-red-400">{{ $capital->debit > 0 ? 'Rp ' . number_format($capital->debit, 0, ',', '.') : '-' }}</td>
+                            <td class="px-6 py-4 text-right font-medium {{ $capital->amount >= 0 ? 'text-white' : 'text-red-400' }}">
+                                @if($capital->amount >= 0)
+                                    Rp {{ number_format($capital->amount, 0, ',', '.') }}
+                                @else
+                                    -
+                                @endif
+                            </td>
                             <td class="px-6 py-4 text-center">
                                 <div class="flex justify-center gap-2">
                                     <button @click="openModal('edit', {{ $capital }})" 
@@ -125,7 +138,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-6 py-8 text-center text-slate-500">
+                            <td colspan="7" class="px-6 py-8 text-center text-slate-500">
                                 Belum ada data modal.
                             </td>
                         </tr>
@@ -176,10 +189,19 @@
                             class="w-full bg-slate-900/50 border border-slate-600 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500 transition-colors">
                     </div>
 
-                    <div>
-                        <label class="block text-sm font-medium text-slate-400 mb-1">Jumlah (Rp)</label>
-                        <input type="number" name="amount" x-model="formData.amount" required min="0" placeholder="0"
-                            class="w-full bg-slate-900/50 border border-slate-600 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500 transition-colors">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-400 mb-1">Kredit (Rp)</label>
+                            <input type="number" name="credit" x-model="formData.credit" required min="0" placeholder="0"
+                                class="w-full bg-slate-900/50 border border-slate-600 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500 transition-colors">
+                            <p class="text-xs text-slate-500 mt-1">Modal masuk / Angsuran pokok</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-400 mb-1">Debet (Rp)</label>
+                            <input type="number" name="debit" x-model="formData.debit" required min="0" placeholder="0"
+                                class="w-full bg-slate-900/50 border border-slate-600 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500 transition-colors">
+                            <p class="text-xs text-slate-500 mt-1">Modal keluar</p>
+                        </div>
                     </div>
 
                     <div>

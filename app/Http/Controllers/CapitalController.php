@@ -25,11 +25,14 @@ class CapitalController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'amount' => 'required|numeric|min:0',
+            'credit' => 'required|numeric|min:0',
+            'debit' => 'required|numeric|min:0',
             'source' => 'required|string|max:255',
             'date' => 'required|date',
             'description' => 'nullable|string',
         ]);
+
+        $validated['amount'] = $validated['credit'] - $validated['debit'];
 
         Capital::create($validated);
 
@@ -39,11 +42,14 @@ class CapitalController extends Controller
     public function update(Request $request, Capital $capital)
     {
         $validated = $request->validate([
-            'amount' => 'required|numeric|min:0',
+            'credit' => 'required|numeric|min:0',
+            'debit' => 'required|numeric|min:0',
             'source' => 'required|string|max:255',
             'date' => 'required|date',
             'description' => 'nullable|string',
         ]);
+
+        $validated['amount'] = $validated['credit'] - $validated['debit'];
 
         $capital->update($validated);
 

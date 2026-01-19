@@ -63,29 +63,29 @@
     </div>
 
     <!-- Balance Summary -->
-    <div class="mb-6">
-        <div class="bg-green-600/10 border border-green-500/20 rounded-xl p-6">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+        <div class="bg-blue-600/10 border border-blue-500/20 rounded-xl p-6">
+            <h3 class="text-blue-400 text-sm font-medium mb-1">Total Laba Kotor</h3>
+            <p class="text-2xl font-bold text-white">Rp {{ number_format($totalLabaKotor, 0, ',', '.') }}</p>
+        </div>
+        <div class="bg-red-600/10 border border-red-500/20 rounded-xl p-6">
+            <h3 class="text-red-400 text-sm font-medium mb-1">Pengembalian Laba ke Nasabah</h3>
+            <p class="text-2xl font-bold text-white">Rp {{ number_format($totalPengembalian, 0, ',', '.') }}</p>
+        </div>
+        <div class="bg-green-600/10 border border-green-500/20 rounded-xl p-6 shadow-lg shadow-green-500/5">
             <h3 class="text-green-400 text-sm font-medium mb-1">Total Laba Tersedia</h3>
-            <p class="text-2xl font-bold text-white">Rp {{ number_format($totalAvailable, 0, ',', '.') }}</p>
+            <p class="text-2xl font-bold text-white">Rp {{ number_format($totalLabaTersedia, 0, ',', '.') }}</p>
         </div>
     </div>
 
     <!-- Search & Filter -->
     <div class="bg-slate-800 rounded-xl border border-slate-700 overflow-hidden mb-6">
-        <div class="p-6 border-b border-slate-700">
-            <form action="{{ route('admin.management.profits.index') }}" method="GET" class="flex gap-4">
-                <input type="text" name="search" value="{{ request('search') }}" 
-                    class="bg-slate-900 border-slate-700 text-white rounded-lg px-4 py-2 w-full md:w-64 focus:ring-blue-500 focus:border-blue-500"
-                    placeholder="Cari deskripsi atau sumber...">
-                <button type="submit" class="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg transition-colors">
-                    Cari
-                </button>
-            </form>
+        <div class="p-6">
+            <!-- Table content will be inside table div below -->
         </div>
 
-        <!-- Table -->
-        <div class="overflow-x-auto">
-            <table class="w-full text-left text-slate-300">
+        <div class="overflow-x-auto p-6 pt-0">
+            <table id="profitTable" class="w-full text-left text-slate-300">
                 <thead class="bg-slate-900/50 text-slate-400 uppercase text-xs font-semibold">
                     <tr>
                         <th class="px-6 py-4">Tanggal</th>
@@ -136,10 +136,7 @@
             </table>
         </div>
         
-        <!-- Pagination -->
-        <div class="px-6 py-4 border-t border-slate-700">
-            {{ $profits->withQueryString()->links() }}
-        </div>
+        <!-- Manual Pagination removed for DataTables -->
     </div>
 
     <!-- Modal -->
@@ -203,4 +200,28 @@
         </div>
     </div>
 </div>
+@push('scripts')
+<script>
+    $(document).ready(function() {
+        $('#profitTable').DataTable({
+            responsive: true,
+            order: [[0, 'desc']], // Sort by date by default
+            language: {
+                search: "Cari:",
+                lengthMenu: "Tampilkan _MENU_ data per halaman",
+                zeroRecords: "Data tidak ditemukan",
+                info: "Menampilkan _START_ sampai _END_ dari _TOTAL_ data",
+                infoEmpty: "Tidak ada data yang tersedia",
+                infoFiltered: "(difilter dari _MAX_ total data)",
+                paginate: {
+                    first: "Pertama",
+                    last: "Terakhir",
+                    next: "Selanjutnya",
+                    previous: "Sebelumnya"
+                }
+            }
+        });
+    });
+</script>
+@endpush
 @endsection

@@ -9,7 +9,7 @@
 </div>
 
 <!-- Summary Cards -->
-<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
     <div class="bg-[#1e293b] rounded-3xl border border-slate-700/50 p-6 shadow-xl">
         <p class="text-slate-400 text-[10px] uppercase tracking-wider mb-1">Total Tabungan Pokok</p>
         <h3 class="text-xl font-bold text-blue-400 font-mono">Rp {{ number_format($summary['total_mandatory'], 0, ',', '.') }}</h3>
@@ -22,10 +22,14 @@
         <p class="text-slate-400 text-[10px] uppercase tracking-wider mb-1">Total Tabungan Sukarela</p>
         <h3 class="text-xl font-bold text-purple-400 font-mono">Rp {{ number_format($summary['total_voluntary'], 0, ',', '.') }}</h3>
     </div>
+    <div class="bg-[#1e293b] rounded-3xl border border-slate-700/50 p-6 shadow-xl">
+        <p class="text-slate-400 text-[10px] uppercase tracking-wider mb-1">Total Tabungan Diambil</p>
+        <h3 class="text-xl font-bold text-red-400 font-mono">Rp {{ number_format($summary['total_withdrawn'], 0, ',', '.') }}</h3>
+    </div>
     <div class="bg-[#1e293b] rounded-3xl border border-slate-700/50 p-6 shadow-xl border-l-4 border-l-indigo-500">
         <p class="text-slate-400 text-[10px] uppercase tracking-wider mb-1">Jumlah Seluruh Tabungan</p>
         <h3 class="text-xl font-bold text-indigo-400 font-mono">Rp {{ number_format($summary['total_all'], 0, ',', '.') }}</h3>
-        <p class="text-[10px] text-slate-500 mt-1 italic">Termasuk yang sudah dicairkan</p>
+        <p class="text-[10px] text-slate-500 mt-1 italic">Setelah dikurangi penarikan</p>
     </div>
 </div>
 

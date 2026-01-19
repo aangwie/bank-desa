@@ -9,6 +9,8 @@ class Capital extends Model
     protected $fillable = [
         'operational_id',
         'amount',
+        'credit',
+        'debit',
         'source',
         'date',
         'description',

@@ -112,6 +112,7 @@ Route::middleware(['auth'])->group(function () {
             Route::resource('capitals', \App\Http\Controllers\CapitalController::class)->except(['create', 'show', 'edit']);
             Route::resource('profits', \App\Http\Controllers\ProfitController::class)->except(['create', 'show', 'edit']);
             Route::resource('operationals', \App\Http\Controllers\OperationalController::class)->except(['create', 'show', 'edit']);
+            Route::get('savings', [\App\Http\Controllers\AdminSavingController::class, 'index'])->name('savings.index');
         });
 
         // Reports

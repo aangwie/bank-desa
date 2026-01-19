@@ -61,8 +61,9 @@ class WithdrawalController extends Controller
             'total_mandatory' => Saving::where('user_id', $user->id)->where('type', 'mandatory')->sum('amount'),
             'total_bonus' => Saving::where('user_id', $user->id)->where('type', 'voluntary')->where('description', 'like', '%Bonus pelunasan%')->sum('amount'),
             'total_voluntary' => Saving::where('user_id', $user->id)->where('type', 'voluntary')->where('description', 'not like', '%Bonus pelunasan%')->sum('amount'),
+            'total_withdrawn' => Saving::where('user_id', $user->id)->where('type', 'withdrawal')->sum('amount'),
         ];
-        $summary['total_all'] = $summary['total_mandatory'] + $summary['total_bonus'] + $summary['total_voluntary'];
+        $summary['total_all'] = ($summary['total_mandatory'] + $summary['total_bonus'] + $summary['total_voluntary']) - $summary['total_withdrawn'];
 
         $history = WithdrawalRequest::with(['loan'])
             ->where('user_id', $user->id)

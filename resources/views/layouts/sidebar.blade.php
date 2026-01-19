@@ -99,6 +99,10 @@
                         class="block py-2 text-sm {{ request()->routeIs('admin.management.operationals.*') ? 'text-blue-400' : 'text-slate-400 hover:text-slate-200' }} transition-colors">
                         Operasional
                     </a>
+                    <a href="{{ route('admin.management.savings.index') }}"
+                        class="block py-2 text-sm {{ request()->routeIs('admin.management.savings.*') ? 'text-blue-400' : 'text-slate-400 hover:text-slate-200' }} transition-colors">
+                        Tabungan Nasabah
+                    </a>
                 </div>
             </div>
 

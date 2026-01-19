@@ -17,11 +17,17 @@ class ProfitController extends Controller
                   ->orWhere('source', 'like', "%$search%");
         }
 
-        $profits = $query->orderBy('date', 'desc')->paginate(10);
+        $profits = $query->orderBy('date', 'desc')->get();
         
-        $totalAvailable = Profit::sum('amount');
+        // Following user formula: 
+        // 1. Total Laba Kotor = Sum of all positive profit entries
+        // 2. Pengembalian Laba ke Nasabah = Sum of all interest bonuses given to nasabah
+        // 3. Total Laba Tersedia = Laba Kotor - Pengembalian
+        $totalLabaKotor = Profit::where('amount', '>', 0)->sum('amount');
+        $totalPengembalian = \App\Models\Saving::where('description', 'like', 'Bonus pelunasan%')->sum('amount');
+        $totalLabaTersedia = $totalLabaKotor - $totalPengembalian;
 
-        return view('admin.management.profits.index', compact('profits', 'totalAvailable'));
+        return view('admin.management.profits.index', compact('profits', 'totalLabaKotor', 'totalPengembalian', 'totalLabaTersedia'));
     }
 
     public function store(Request $request)

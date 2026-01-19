@@ -77,7 +77,7 @@
                 @if($loan->status === 'paid' && $mandatoryBalance > 0)
                 <form action="{{ route('loans.withdraw-mandatory', $loan) }}" method="POST">
                     @csrf
-                    <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition-all shadow-lg shadow-indigo-600/20">
+                    <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition-all shadow-lg shadow-indigo-600/20" hidden>
                         Tarik Tabungan
                     </button>
                 </form>

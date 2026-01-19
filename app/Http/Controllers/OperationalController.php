@@ -63,6 +63,8 @@ class OperationalController extends Controller
                 ];
 
                 if ($validated['source_type'] === 'capital') {
+                    $data['credit'] = 0;
+                    $data['debit'] = $validated['amount'];
                     Capital::create($data);
                 } else {
                     Profit::create($data);
@@ -121,6 +123,8 @@ class OperationalController extends Controller
                 ];
 
                 if ($validated['source_type'] === 'capital') {
+                    $data['credit'] = 0;
+                    $data['debit'] = $validated['amount'];
                     Capital::create($data);
                 } else {
                     Profit::create($data);

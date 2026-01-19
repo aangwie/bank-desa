@@ -26,30 +26,28 @@ class DashboardController extends Controller
             $stats['active_loans'] = Loan::where('status', 'active')->count();
             $stats['pending_loans'] = Loan::where('status', 'pending')->count();
             
-            // Financial Stats based on period
-            $interestReceived = \App\Models\LoanInstallment::where('status', 'paid')
-                ->whereBetween('paid_at', [$startDate, $endDate])
-                ->sum('amount_interest');
-
-            $interestReturned = Saving::where('type', 'voluntary')
-                ->where('description', 'like', 'Bonus pelunasan%')
-                ->whereBetween('created_at', [$startDate, $endDate])
+            // Financial Stats based on period (Pull from Profit model for consistency)
+            $stats['total_interest'] = \App\Models\Profit::whereBetween('date', [$startDate, $endDate])
+                ->where('amount', '>', 0)
                 ->sum('amount');
-
-            $stats['total_interest'] = $interestReceived - $interestReturned;
 
             $stats['total_operational'] = \App\Models\OperationalExpense::whereBetween('date', [$startDate, $endDate])
                 ->sum('amount');
 
-            $stats['net_profit'] = $stats['total_interest'] - $stats['total_operational'];
+            $stats['net_profit'] = \App\Models\Profit::whereBetween('date', [$startDate, $endDate])
+                ->sum('amount');
+            
+            $totalBonuses = \App\Models\Saving::whereBetween('created_at', [$startDate, $endDate])
+                ->where('description', 'like', 'Bonus pelunasan%')
+                ->sum('amount');
+            
+            $stats['net_profit'] -= $totalBonuses;
 
             // Modal Stats based on period
-            $stats['total_modal_in'] = \App\Models\Capital::where('type', 'in')
-                ->whereBetween('created_at', [$startDate, $endDate])
-                ->sum('amount');
-            $stats['total_modal_out'] = \App\Models\Capital::where('type', 'out')
-                ->whereBetween('created_at', [$startDate, $endDate])
-                ->sum('amount');
+            $stats['total_modal_in'] = \App\Models\Capital::whereBetween('date', [$startDate, $endDate])
+                ->sum('credit');
+            $stats['total_modal_out'] = \App\Models\Capital::whereBetween('date', [$startDate, $endDate])
+                ->sum('debit');
             $stats['modal_balance'] = $stats['total_modal_in'] - $stats['total_modal_out'];
             
         } else {

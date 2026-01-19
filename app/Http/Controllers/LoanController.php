@@ -25,7 +25,11 @@ class LoanController extends Controller
         $users = User::where('role', 'nasabah')->get();
         $settings = \App\Models\Setting::all()->pluck('value', 'key');
 
-        return view('loans.index', compact('loans', 'users', 'settings'));
+        $hasActiveLoan = Loan::where('user_id', $user->id)
+            ->whereIn('status', ['pending', 'approved', 'active'])
+            ->exists();
+
+        return view('loans.index', compact('loans', 'users', 'settings', 'hasActiveLoan'));
     }
 
     public function store(Request $request)
@@ -73,6 +77,12 @@ class LoanController extends Controller
             'savings_rate' => 'required|numeric|min:0',
         ]);
 
+        // Check if sufficient capital exists
+        $totalCapital = \App\Models\Capital::sum('amount');
+        if ($totalCapital < $loan->amount) {
+            return back()->with('error', 'Modal tidak mencukupi untuk menyetujui pinjaman ini. Total Modal: Rp ' . number_format($totalCapital, 0, ',', '.'));
+        }
+
         $loan->update([
             'status' => 'approved',
             'approved_at' => now(),
@@ -112,6 +122,16 @@ class LoanController extends Controller
                 'status' => 'unpaid',
             ]);
         }
+
+        // Deduct from Capital
+        \App\Models\Capital::create([
+            'amount' => -$loan->amount,
+            'credit' => 0,
+            'debit' => $loan->amount,
+            'source' => 'Pencairan Pinjaman #' . $loan->id,
+            'date' => now(),
+            'description' => 'Pencairan pinjaman untuk ' . $loan->user->name,
+        ]);
 
         return back()->with('success', 'Pinjaman telah dicairkan dan jadwal angsuran telah dibuat.');
     }
@@ -156,6 +176,24 @@ class LoanController extends Controller
                 'description' => "Kelebihan bayar Angsuran #{$installment->installment_number} (Pinjaman #{$installment->loan_id})",
             ]);
         }
+
+        // Add Principal to Capital
+        \App\Models\Capital::create([
+            'amount' => $installment->amount_principal,
+            'credit' => $installment->amount_principal,
+            'debit' => 0,
+            'source' => 'Angsuran Pokok Pinjaman #' . $installment->loan_id,
+            'date' => now(),
+            'description' => "Pembayaran angsuran #{$installment->installment_number} (Pinjaman #{$installment->loan_id}) from " . $installment->loan->user->name,
+        ]);
+
+        // Add Interest to Profit
+        \App\Models\Profit::create([
+            'amount' => $installment->amount_interest,
+            'source' => 'Bunga Angsuran Pinjaman #' . $installment->loan_id,
+            'date' => now(),
+            'description' => "Pembayaran angsuran #{$installment->installment_number} (Pinjaman #{$installment->loan_id}) from " . $installment->loan->user->name,
+        ]);
 
         // Check if all installments are paid
         $loan = $installment->loan;
@@ -218,6 +256,16 @@ class LoanController extends Controller
             ->where('user_id', $installment->loan->user_id)
             ->where('type', 'withdrawal')
             ->where('description', 'like', "%Mitigasi risiko%Angsuran #{$installment->installment_number}%")
+            ->delete();
+
+        // Delete Capital entry (Principal)
+        \App\Models\Capital::where('source', 'Angsuran Pokok Pinjaman #' . $installment->loan_id)
+            ->where('description', 'like', "%Pembayaran angsuran #{$installment->installment_number}%")
+            ->delete();
+
+        // Delete Profit entry (Interest)
+        \App\Models\Profit::where('source', 'Bunga Angsuran Pinjaman #' . $installment->loan_id)
+            ->where('description', 'like', "%Pembayaran angsuran #{$installment->installment_number}%")
             ->delete();
 
         // Mark installment as unpaid
