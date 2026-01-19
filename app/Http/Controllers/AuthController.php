@@ -17,18 +17,26 @@ class AuthController extends Controller
 
     public function login(Request $request)
     {
-        $credentials = $request->validate([
-            'email' => ['required', 'email'],
+        $request->validate([
+            'login' => ['required', 'string'],
             'password' => ['required'],
         ]);
+
+        $login = $request->input('login');
+        $field = filter_var($login, FILTER_VALIDATE_EMAIL) ? 'email' : 'nik';
+
+        $credentials = [
+            $field => $login,
+            'password' => $request->input('password'),
+        ];
 
         if (Auth::attempt($credentials)) {
             // Check if user is approved
             if (!Auth::user()->is_approved) {
                 Auth::logout();
                 return back()->withErrors([
-                    'email' => 'Akun Anda belum disetujui oleh admin. Silakan hubungi admin.',
-                ])->onlyInput('email');
+                    'login' => 'Akun Anda belum disetujui oleh admin. Silakan hubungi admin.',
+                ])->onlyInput('login');
             }
 
             $request->session()->regenerate();
@@ -37,8 +45,8 @@ class AuthController extends Controller
         }
 
         return back()->withErrors([
-            'email' => 'Kredensial yang diberikan tidak cocok dengan data kami.',
-        ])->onlyInput('email');
+            'login' => 'Kredensial yang diberikan tidak cocok dengan data kami.',
+        ])->onlyInput('login');
     }
 
     public function logout(Request $request)

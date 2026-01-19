@@ -35,11 +35,11 @@
             <form action="/login" method="POST" class="space-y-6">
                 @csrf
                 <div>
-                    <label class="block text-sm font-medium text-slate-300 mb-2">Alamat Email</label>
-                    <input type="email" name="email" required
+                    <label class="block text-sm font-medium text-slate-300 mb-2">Email atau NIK</label>
+                    <input type="text" name="login" required value="{{ old('login') }}"
                            class="w-full bg-[#0f172a] border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all duration-200"
-                           placeholder="nama@contoh.com">
-                    @error('email')
+                           placeholder="Alamat email atau 16 digit NIK">
+                    @error('login')
                         <p class="text-red-400 text-xs mt-2">{{ $message }}</p>
                     @enderror
                 </div>
