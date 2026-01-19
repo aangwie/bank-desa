@@ -30,6 +30,15 @@ class LoanController extends Controller
 
     public function store(Request $request)
     {
+        // Check if user has any unfinished loan
+        $existingLoan = Loan::where('user_id', Auth::id())
+            ->whereIn('status', ['pending', 'approved', 'active'])
+            ->exists();
+
+        if ($existingLoan) {
+            return back()->with('error', 'Anda masih memiliki pinjaman yang belum lunas (Atau sedang menunggu persetujuan). Silakan lunasi terlebih dahulu.');
+        }
+
         $validated = $request->validate([
             'amount' => 'required|numeric|min:100000',
             'duration' => 'required|integer|min:1|max:60',
@@ -322,5 +331,24 @@ class LoanController extends Controller
         ]);
 
         return back()->with('success', 'Tabungan wajib berhasil ditarik ke saldo utama.');
+    }
+
+    public function cancel(Loan $loan)
+    {
+        $user = auth()->user();
+        
+        // Only the loan owner (nasabah) can cancel their own loan
+        if ($loan->user_id !== $user->id) {
+            abort(403, 'Anda tidak memiliki akses untuk membatalkan pinjaman ini.');
+        }
+
+        // Only pending loans can be cancelled
+        if ($loan->status !== 'pending') {
+            return back()->with('error', 'Hanya pengajuan yang masih menunggu persetujuan yang dapat dibatalkan.');
+        }
+
+        $loan->delete();
+        
+        return redirect()->route('loans.index')->with('success', 'Pengajuan pinjaman berhasil dibatalkan.');
     }
 }

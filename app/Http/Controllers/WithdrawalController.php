@@ -33,6 +33,12 @@ class WithdrawalController extends Controller
                     ->where('description', 'like', '%Bonus pelunasan%')
                     ->sum('amount');
 
+                // Total Voluntary (Overpayments)
+                $totalVoluntary = Saving::where('loan_id', $loan->id)
+                    ->where('type', 'voluntary')
+                    ->where('description', 'not like', '%Bonus pelunasan%')
+                    ->sum('amount');
+
                 // Total already withdrawn
                 $withdrawn = Saving::where('loan_id', $loan->id)
                     ->where('type', 'withdrawal')
@@ -43,12 +49,20 @@ class WithdrawalController extends Controller
                     ->where('status', 'pending')
                     ->first();
 
-                $loan->claimable_amount = ($totalMandatory + $totalBonus) - $withdrawn;
+                $loan->claimable_amount = ($totalMandatory + $totalBonus + $totalVoluntary) - $withdrawn;
                 $loan->pending_request = $pendingRequest;
-                $loan->is_withdrawn = $loan->claimable_amount <= 0 && ($totalMandatory + $totalBonus) > 0;
+                $loan->is_withdrawn = $loan->claimable_amount <= 0 && ($totalMandatory + $totalBonus + $totalVoluntary) > 0;
                 
                 return $loan;
             });
+
+        // Summary Statistics
+        $summary = [
+            'total_mandatory' => Saving::where('user_id', $user->id)->where('type', 'mandatory')->sum('amount'),
+            'total_bonus' => Saving::where('user_id', $user->id)->where('type', 'voluntary')->where('description', 'like', '%Bonus pelunasan%')->sum('amount'),
+            'total_voluntary' => Saving::where('user_id', $user->id)->where('type', 'voluntary')->where('description', 'not like', '%Bonus pelunasan%')->sum('amount'),
+        ];
+        $summary['total_all'] = $summary['total_mandatory'] + $summary['total_bonus'] + $summary['total_voluntary'];
 
         $history = WithdrawalRequest::with(['loan'])
             ->where('user_id', $user->id)
@@ -56,7 +70,7 @@ class WithdrawalController extends Controller
             ->orderBy('updated_at', 'desc')
             ->get();
 
-        return view('withdrawals.index', compact('loans', 'history'));
+        return view('withdrawals.index', compact('loans', 'history', 'summary'));
     }
 
     public function store(Request $request)
@@ -86,12 +100,16 @@ class WithdrawalController extends Controller
             ->where('type', 'voluntary')
             ->where('description', 'like', '%Bonus pelunasan%')
             ->sum('amount');
+        $totalVoluntary = Saving::where('loan_id', $loan->id)
+            ->where('type', 'voluntary')
+            ->where('description', 'not like', '%Bonus pelunasan%')
+            ->sum('amount');
 
         $withdrawn = Saving::where('loan_id', $loan->id)
             ->where('type', 'withdrawal')
             ->sum('amount');
             
-        $claimable = ($totalMandatory + $totalBonus) - $withdrawn;
+        $claimable = ($totalMandatory + $totalBonus + $totalVoluntary) - $withdrawn;
 
         if ($requestedAmount > $claimable) {
             return back()->with('error', 'Jumlah yang diajukan melebihi saldo tabungan & bonus yang tersedia (Maks: Rp ' . number_format($claimable, 0, ',', '.') . ').');

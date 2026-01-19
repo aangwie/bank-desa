@@ -54,13 +54,19 @@
         @endif
 
         <a href="{{ route('loans.index') }}" :class="sidebarMinimized ? 'justify-center px-0' : 'px-4'"
-            class="flex items-center py-3 {{ request()->routeIs('loans.*') ? 'bg-indigo-600/10 text-indigo-400' : 'hover:bg-slate-700/50 text-slate-400' }} rounded-xl transition-all duration-200">
+            class="flex items-center py-3 {{ request()->routeIs('loans.*') ? 'bg-indigo-600/10 text-indigo-400' : 'hover:bg-slate-700/50 text-slate-400' }} rounded-xl transition-all duration-200 group relative">
             <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                     d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
             </svg>
             <span x-show="!sidebarMinimized" x-transition.opacity class="ml-3 whitespace-nowrap">Pinjaman &
                 Kredit</span>
+            @if(in_array(auth()->user()->role, ['admin', 'pengelola']) && isset($pendingLoans) && $pendingLoans > 0)
+                <span x-show="!sidebarMinimized" class="bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full ml-auto">
+                    {{ $pendingLoans }}
+                </span>
+                <span x-show="sidebarMinimized" class="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full"></span>
+            @endif
         </a>
 
         @if(in_array(auth()->user()->role, ['admin', 'pengelola']))

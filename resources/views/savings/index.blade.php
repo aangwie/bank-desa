@@ -47,6 +47,7 @@
                     <tr class="bg-slate-800/50 text-xs font-semibold text-slate-400 uppercase tracking-wider text-center">
                         <th class="px-6 py-4">Tanggal</th>
                         <th class="px-6 py-4">Nama User</th>
+                        <th class="px-6 py-4">Pinjaman Ke</th>
                         <th class="px-6 py-4">Jenis</th>
                         <th class="px-6 py-4 text-right">Jumlah (Rp)</th>
                         <th class="px-6 py-4 text-right">Keterangan</th>
@@ -60,6 +61,13 @@
                                     <td class="px-6 py-4 text-slate-200">
                                         <div class="font-medium">{{ $save->user->name }}</div>
                                         <div class="text-[10px] text-slate-500 font-mono">{{ $save->user->kode }}</div>
+                                    </td>
+                                    <td class="px-6 py-4 text-slate-300">
+                                        @if($save->loan_id)
+                                            <span class="font-mono text-xs bg-slate-700/50 px-2 py-1 rounded">#{{ $save->loan_id }}</span>
+                                        @else
+                                            -
+                                        @endif
                                     </td>
                                     <td class="px-6 py-4">
                                         <span

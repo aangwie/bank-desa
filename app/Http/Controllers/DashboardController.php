@@ -27,9 +27,16 @@ class DashboardController extends Controller
             $stats['pending_loans'] = Loan::where('status', 'pending')->count();
             
             // Financial Stats based on period
-            $stats['total_interest'] = \App\Models\LoanInstallment::where('status', 'paid')
+            $interestReceived = \App\Models\LoanInstallment::where('status', 'paid')
                 ->whereBetween('paid_at', [$startDate, $endDate])
                 ->sum('amount_interest');
+
+            $interestReturned = Saving::where('type', 'voluntary')
+                ->where('description', 'like', 'Bonus pelunasan%')
+                ->whereBetween('created_at', [$startDate, $endDate])
+                ->sum('amount');
+
+            $stats['total_interest'] = $interestReceived - $interestReturned;
 
             $stats['total_operational'] = \App\Models\OperationalExpense::whereBetween('date', [$startDate, $endDate])
                 ->sum('amount');

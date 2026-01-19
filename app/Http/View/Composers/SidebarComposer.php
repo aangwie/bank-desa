@@ -5,6 +5,7 @@ namespace App\Http\View\Composers;
 use Illuminate\View\View;
 use App\Models\WithdrawalRequest;
 use App\Models\User;
+use App\Models\Loan;
 use Illuminate\Support\Facades\Auth;
 
 class SidebarComposer
@@ -27,12 +28,16 @@ class SidebarComposer
             $pendingMembers = User::where('role', '!=', 'admin') // Exclude admin if self-registration allows it
                 ->where('is_approved', false)
                 ->count();
+            // Count pending loan applications
+            $pendingLoans = Loan::where('status', 'pending')->count();
             
             $view->with('pendingWithdrawals', $pendingWithdrawals);
             $view->with('pendingMembers', $pendingMembers);
+            $view->with('pendingLoans', $pendingLoans);
         } else {
              $view->with('pendingWithdrawals', 0);
              $view->with('pendingMembers', 0);
+             $view->with('pendingLoans', 0);
         }
     }
 }

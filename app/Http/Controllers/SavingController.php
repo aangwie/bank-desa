@@ -24,7 +24,7 @@ class SavingController extends Controller
             }
         }
 
-        $savings = $query->orderBy('created_at', 'desc')->paginate(15);
+        $savings = $query->orderBy('created_at', 'desc')->get();
         $users = User::where('role', 'nasabah')->get();
 
         // Calculate totals

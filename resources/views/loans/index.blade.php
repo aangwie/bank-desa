@@ -127,6 +127,20 @@
                                         </form>
                                     @endif
                                 @endif
+
+                                {{-- Cancel button for nasabah on pending loans --}}
+                                @if(auth()->user()->role === 'nasabah' && $loan->status === 'pending')
+                                    <form id="cancel-loan-{{ $loan->id }}" action="{{ route('loans.cancel', $loan) }}" method="POST" class="inline">
+                                        @csrf
+                                        <button type="button" onclick="confirmCancel({{ $loan->id }})"
+                                            class="p-2 bg-red-600/20 hover:bg-red-600 text-red-400 hover:text-white rounded-lg transition-all border border-red-500/30"
+                                            title="Batalkan Pengajuan">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                            </svg>
+                                        </button>
+                                    </form>
+                                @endif
                             </td>
                         </tr>
                     @endforeach
@@ -156,6 +170,25 @@
                     }
                 });
             });
+
+            function confirmCancel(loanId) {
+                Swal.fire({
+                    title: 'Batalkan Pengajuan?',
+                    text: "Pengajuan pinjaman akan dihapus dan tidak dapat dikembalikan.",
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#dc2626',
+                    cancelButtonColor: '#475569',
+                    confirmButtonText: 'Ya, Batalkan',
+                    cancelButtonText: 'Tidak',
+                    background: '#1e293b',
+                    color: '#f1f5f9'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        document.getElementById('cancel-loan-' + loanId).submit();
+                    }
+                });
+            }
         </script>
     @endpush
 

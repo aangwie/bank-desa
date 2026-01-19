@@ -8,6 +8,27 @@
     <p class="text-slate-400">Ajukan pencairan tabungan wajib dari pinjaman yang telah lunas.</p>
 </div>
 
+<!-- Summary Cards -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+    <div class="bg-[#1e293b] rounded-3xl border border-slate-700/50 p-6 shadow-xl">
+        <p class="text-slate-400 text-[10px] uppercase tracking-wider mb-1">Total Tabungan Pokok</p>
+        <h3 class="text-xl font-bold text-blue-400 font-mono">Rp {{ number_format($summary['total_mandatory'], 0, ',', '.') }}</h3>
+    </div>
+    <div class="bg-[#1e293b] rounded-3xl border border-slate-700/50 p-6 shadow-xl">
+        <p class="text-slate-400 text-[10px] uppercase tracking-wider mb-1">Total Bonus Bunga</p>
+        <h3 class="text-xl font-bold text-green-400 font-mono">Rp {{ number_format($summary['total_bonus'], 0, ',', '.') }}</h3>
+    </div>
+    <div class="bg-[#1e293b] rounded-3xl border border-slate-700/50 p-6 shadow-xl">
+        <p class="text-slate-400 text-[10px] uppercase tracking-wider mb-1">Total Tabungan Sukarela</p>
+        <h3 class="text-xl font-bold text-purple-400 font-mono">Rp {{ number_format($summary['total_voluntary'], 0, ',', '.') }}</h3>
+    </div>
+    <div class="bg-[#1e293b] rounded-3xl border border-slate-700/50 p-6 shadow-xl border-l-4 border-l-indigo-500">
+        <p class="text-slate-400 text-[10px] uppercase tracking-wider mb-1">Jumlah Seluruh Tabungan</p>
+        <h3 class="text-xl font-bold text-indigo-400 font-mono">Rp {{ number_format($summary['total_all'], 0, ',', '.') }}</h3>
+        <p class="text-[10px] text-slate-500 mt-1 italic">Termasuk yang sudah dicairkan</p>
+    </div>
+</div>
+
 <!-- Tab Navigation -->
 <div class="flex gap-4 mb-6 border-b border-slate-700/50">
     <button onclick="switchTab('loans')" id="tab-loans" class="px-6 py-3 text-sm font-bold uppercase tracking-widest border-b-2 border-blue-500 text-blue-400 transition-all">
