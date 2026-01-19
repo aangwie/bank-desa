@@ -37,11 +37,11 @@ class DashboardController extends Controller
             $stats['net_profit'] = \App\Models\Profit::whereBetween('date', [$startDate, $endDate])
                 ->sum('amount');
             
-            $totalBonuses = \App\Models\Saving::whereBetween('created_at', [$startDate, $endDate])
+            $stats['total_bonuses'] = \App\Models\Saving::whereBetween('created_at', [$startDate, $endDate])
                 ->where('description', 'like', 'Bonus pelunasan%')
                 ->sum('amount');
             
-            $stats['net_profit'] -= $totalBonuses;
+            $stats['net_profit'] -= $stats['total_bonuses'];
 
             // Modal Stats based on period
             $stats['total_modal_in'] = \App\Models\Capital::whereBetween('date', [$startDate, $endDate])

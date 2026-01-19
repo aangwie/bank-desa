@@ -79,7 +79,7 @@
             </div>
         </div>
         
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
             <div class="p-4 bg-slate-800/40 rounded-2xl border border-slate-700/30">
                 <p class="text-[10px] text-slate-500 uppercase font-bold tracking-widest mb-1">Pendapatan (Gross)</p>
                 <p class="text-lg font-mono text-emerald-400 font-bold">Rp {{ number_format($stats['total_interest'], 0, ',', '.') }}</p>
@@ -87,6 +87,10 @@
             <div class="p-4 bg-slate-800/40 rounded-2xl border border-slate-700/30">
                 <p class="text-[10px] text-slate-500 uppercase font-bold tracking-widest mb-1">Pengeluaran Operasional</p>
                 <p class="text-lg font-mono text-red-400 font-bold">Rp {{ number_format($stats['total_operational'], 0, ',', '.') }}</p>
+            </div>
+            <div class="p-4 bg-slate-800/40 rounded-2xl border border-slate-700/30 md:col-span-1">
+                <p class="text-[10px] text-slate-500 uppercase font-bold tracking-widest mb-1">Bunga Dikembalikan</p>
+                <p class="text-lg font-mono text-amber-400 font-bold">Rp {{ number_format($stats['total_bonuses'], 0, ',', '.') }}</p>
             </div>
         </div>
         <div class="p-4 bg-indigo-500/10 rounded-2xl border border-indigo-500/20">
