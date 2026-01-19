@@ -140,17 +140,25 @@
                     @endif
                 </div>
 
-                <!-- Utilities: Symlink -->
-                <div class="mb-6">
+                <!-- Utilities -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
                     <form action="{{ route('admin.system.updates.link-storage') }}" method="POST">
                         @csrf
-                        <button type="submit" class="w-full text-xs font-bold text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 py-2 rounded-lg border border-slate-700 transition-colors flex items-center justify-center gap-2">
+                        <button type="submit" class="w-full text-[10px] md:text-xs font-bold text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 py-3 rounded-xl border border-slate-700 transition-colors flex items-center justify-center gap-2">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg>
-                            Fix Storage Link (Symlink)
+                            Fix Symlink
                         </button>
                     </form>
-                    <p class="text-[10px] text-slate-500 mt-1 text-center">Gunakan jika gambar upload tidak muncul.</p>
+                    <form action="{{ route('admin.system.updates.migrate') }}" method="POST">
+                        @csrf
+                        <button type="submit" onclick="return confirm('Yakin ingin menjalankan migrasi database? Pastikan backup data terlebih dahulu!')" 
+                                class="w-full text-[10px] md:text-xs font-bold text-amber-400 hover:text-white bg-amber-500/10 hover:bg-amber-500 py-3 rounded-xl border border-amber-500/30 transition-colors flex items-center justify-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"></path></svg>
+                            Run Migration
+                        </button>
+                    </form>
                 </div>
+                <p class="text-[10px] text-slate-500 mb-6 text-center italic">Gunakan "Fix Symlink" jika gambar eror, "Run Migration" untuk update database.</p>
 
                 <div class="flex flex-col sm:flex-row gap-4 mb-6">
                     @if(isset($settings['github_repo_url']) && isset($settings['github_token']))

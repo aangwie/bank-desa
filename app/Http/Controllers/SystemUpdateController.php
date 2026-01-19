@@ -151,6 +151,19 @@ class SystemUpdateController extends Controller
         }
     }
 
+    public function migrate()
+    {
+        try {
+            // Using --force because in production Laravel requires it to run migrations
+            \Illuminate\Support\Facades\Artisan::call('migrate', ['--force' => true]);
+            $output = \Illuminate\Support\Facades\Artisan::output();
+            
+            return back()->with('success', 'Migrasi database berhasil dijalankan! Output: ' . $output);
+        } catch (\Exception $e) {
+            return back()->with('error', 'Gagal menjalankan migrasi: ' . $e->getMessage());
+        }
+    }
+
     private function initGit($remoteUrl)
     {
         $this->execGit("git init");
