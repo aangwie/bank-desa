@@ -65,18 +65,22 @@
     </div>
 
     <!-- Balance Summary -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
         <div class="bg-blue-600/10 border border-blue-500/20 rounded-xl p-6">
             <h3 class="text-blue-400 text-sm font-medium mb-1">Total Laba Kotor</h3>
             <p class="text-2xl font-bold text-white">Rp {{ number_format($totalLabaKotor, 0, ',', '.') }}</p>
         </div>
-        <div class="bg-red-600/10 border border-red-500/20 rounded-xl p-6">
-            <h3 class="text-red-400 text-sm font-medium mb-1">Pengembalian Laba ke Nasabah</h3>
+        <div class="bg-amber-600/10 border border-amber-500/20 rounded-xl p-6">
+            <h3 class="text-amber-400 text-sm font-medium mb-1">Pengembalian Laba ke Nasabah</h3>
             <p class="text-2xl font-bold text-white">Rp {{ number_format($totalPengembalian, 0, ',', '.') }}</p>
         </div>
+        <div class="bg-red-600/10 border border-red-500/20 rounded-xl p-6">
+            <h3 class="text-red-400 text-sm font-medium mb-1">Laba Diambil Operasional</h3>
+            <p class="text-2xl font-bold text-white">Rp {{ number_format($labaOperasional, 0, ',', '.') }}</p>
+        </div>
         <div class="bg-green-600/10 border border-green-500/20 rounded-xl p-6 shadow-lg shadow-green-500/5">
-            <h3 class="text-green-400 text-sm font-medium mb-1">Total Laba Tersedia</h3>
-            <p class="text-2xl font-bold text-white">Rp {{ number_format($totalLabaTersedia, 0, ',', '.') }}</p>
+            <h3 class="text-green-400 text-sm font-medium mb-1">Total Laba Bersih</h3>
+            <p class="text-2xl font-bold text-white">Rp {{ number_format($totalLabaBersih, 0, ',', '.') }}</p>
         </div>
     </div>
 

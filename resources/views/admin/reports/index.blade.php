@@ -175,7 +175,7 @@
                         <span class="font-bold">Rp {{ number_format($balanceSheet['liabilities']['capital'], 0, ',', '.') }}</span>
                     </div>
                     <div class="flex justify-between items-center bg-white/10 p-3 rounded-xl backdrop-blur-sm">
-                        <span class="text-rose-50 text-sm font-medium">Bunga Bersih</span>
+                        <span class="text-rose-50 text-sm font-medium">Bunga</span>
                         <span class="font-bold">Rp {{ number_format($balanceSheet['liabilities']['net_interest'], 0, ',', '.') }}</span>
                     </div>
                     <div class="pt-4 border-t border-white/20 flex justify-between items-end">
@@ -383,14 +383,21 @@
                                   <h5 class="text-sm font-bold text-gray-700 uppercase mb-2">Beban / Pengeluaran</h5>
                                   @php
                                       $opExpense = $operationals->where('type', 'pengeluaran')->where('source_type', 'profit')->sum('amount');
+                                      $bonusNasabah = $bonusRefunds ?? 0;
+                                      $totalBeban = $opExpense + $bonusNasabah;
+                                      $netProfit = $interestIncome - $totalBeban;
                                   @endphp
                                   <div class="flex justify-between text-sm py-1 border-b border-gray-200">
                                       <span class="text-gray-600">Beban Operasional (Sumber: Laba)</span>
                                       <span class="font-medium">Rp {{ number_format($opExpense, 0, ',', '.') }}</span>
                                   </div>
+                                  <div class="flex justify-between text-sm py-1 border-b border-gray-200">
+                                      <span class="text-gray-600">Pengembalian Laba ke Nasabah</span>
+                                      <span class="font-medium">Rp {{ number_format($bonusNasabah, 0, ',', '.') }}</span>
+                                  </div>
                                   <div class="flex justify-between text-sm py-2 font-bold bg-red-50 px-2 -mx-2 rounded mt-1">
                                       <span class="text-red-800">Total Beban</span>
-                                      <span class="text-red-900">Rp {{ number_format($opExpense, 0, ',', '.') }}</span>
+                                      <span class="text-red-900">Rp {{ number_format($totalBeban, 0, ',', '.') }}</span>
                                   </div>
                               </div>
 
@@ -398,8 +405,8 @@
                               <div class="pt-4 border-t-2 border-gray-300">
                                   <div class="flex justify-between text-base font-bold">
                                       <span>Laba Bersih (Net Profit)</span>
-                                      <span class="{{ ($interestIncome - $opExpense) >= 0 ? 'text-green-600' : 'text-red-600' }}">
-                                          Rp {{ number_format($interestIncome - $opExpense, 0, ',', '.') }}
+                                      <span class="{{ $netProfit >= 0 ? 'text-green-600' : 'text-red-600' }}">
+                                          Rp {{ number_format($netProfit, 0, ',', '.') }}
                                       </span>
                                   </div>
                               </div>

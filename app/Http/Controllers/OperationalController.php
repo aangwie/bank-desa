@@ -26,9 +26,29 @@ class OperationalController extends Controller
         
         // Calculate available balances
         $capitalBalance = Capital::sum('amount');
-        $profitBalance = Profit::sum('amount');
+        
+        // Calculate total taken from each source (pengeluaran)
+        $capitalTaken = Operational::where('type', 'pengeluaran')
+            ->where('source_type', 'capital')
+            ->sum('amount');
+            
+        $profitTaken = Operational::where('type', 'pengeluaran')
+            ->where('source_type', 'profit')
+            ->sum('amount');
+        
+        // Calculate Net Profit (same formula everywhere)
+        // Net Profit = Gross Profit - Profit Operational - Bonus Refunds
+        $grossProfit = Profit::where('amount', '>', 0)->sum('amount');
+        $totalBonuses = \App\Models\Saving::where('description', 'like', 'Bonus pelunasan%')->sum('amount');
+        $profitBalance = $grossProfit - $profitTaken - $totalBonuses;
 
-        return view('admin.management.operationals.index', compact('operationals', 'capitalBalance', 'profitBalance'));
+        return view('admin.management.operationals.index', compact(
+            'operationals', 
+            'capitalBalance', 
+            'profitBalance',
+            'capitalTaken',
+            'profitTaken'
+        ));
     }
 
     public function store(Request $request)
@@ -47,12 +67,20 @@ class OperationalController extends Controller
         return DB::transaction(function () use ($validated) {
             // Check balance if expenditure
             if ($validated['type'] === 'pengeluaran') {
-                $balance = $validated['source_type'] === 'capital' 
-                    ? Capital::sum('amount') 
-                    : Profit::sum('amount');
+                if ($validated['source_type'] === 'capital') {
+                    $balance = Capital::sum('amount');
+                } else {
+                    // Net Profit = Gross Profit - Profit Operational - Bonus Refunds
+                    $grossProfit = Profit::where('amount', '>', 0)->sum('amount');
+                    $profitTaken = Operational::where('type', 'pengeluaran')
+                        ->where('source_type', 'profit')
+                        ->sum('amount');
+                    $totalBonuses = \App\Models\Saving::where('description', 'like', 'Bonus pelunasan%')->sum('amount');
+                    $balance = $grossProfit - $profitTaken - $totalBonuses;
+                }
                 
                 if ($validated['amount'] > $balance) {
-                    return back()->with('error', 'Saldo ' . ($validated['source_type'] === 'capital' ? 'Modal' : 'Laba') . ' tidak mencukupi.');
+                    return back()->with('error', 'Saldo ' . ($validated['source_type'] === 'capital' ? 'Modal' : 'Laba Bersih') . ' tidak mencukupi.');
                 }
             }
 
@@ -104,18 +132,18 @@ class OperationalController extends Controller
             
             // 2. Check new balance
             if ($validated['type'] === 'pengeluaran') {
-                $balance = $validated['source_type'] === 'capital' 
-                    ? Capital::sum('amount') 
-                    : Profit::sum('amount');
+                if ($validated['source_type'] === 'capital') {
+                    $balance = Capital::sum('amount');
+                } else {
+                    // Use net profit (same formula as dashboard and index)
+                    $grossProfit = Profit::sum('amount');
+                    $totalBonuses = \App\Models\Saving::where('description', 'like', 'Bonus pelunasan%')->sum('amount');
+                    $balance = $grossProfit - $totalBonuses;
+                }
                 
                 if ($validated['amount'] > $balance) {
-                    // Start transaction rollback by throwing exception or return error, but here we perform checks before
-                    // Since we already deleted the old record inside transaction, the balance is "restored" temporarily
-                     // Wait, if we deleted above, the balance IS restored. So we are good to check.
-                }
-                 if ($validated['amount'] > $balance) {
                     // Rollback relies on exception
-                     throw new \Exception('Saldo ' . ($validated['source_type'] === 'capital' ? 'Modal' : 'Laba') . ' tidak mencukupi.');
+                    throw new \Exception('Saldo ' . ($validated['source_type'] === 'capital' ? 'Modal' : 'Laba Bersih') . ' tidak mencukupi.');
                 }
             }
 

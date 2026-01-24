@@ -68,14 +68,22 @@
     </div>
 
     <!-- Balance Summary -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
         <div class="bg-blue-600/10 border border-blue-500/20 rounded-xl p-6">
             <h3 class="text-blue-400 text-sm font-medium mb-1">Total Modal Tersedia</h3>
             <p class="text-2xl font-bold text-white">Rp {{ number_format($capitalBalance, 0, ',', '.') }}</p>
         </div>
         <div class="bg-green-600/10 border border-green-500/20 rounded-xl p-6">
-            <h3 class="text-green-400 text-sm font-medium mb-1">Total Laba Tersedia</h3>
+            <h3 class="text-green-400 text-sm font-medium mb-1">Total Laba Bersih</h3>
             <p class="text-2xl font-bold text-white">Rp {{ number_format($profitBalance, 0, ',', '.') }}</p>
+        </div>
+        <div class="bg-amber-600/10 border border-amber-500/20 rounded-xl p-6">
+            <h3 class="text-amber-400 text-sm font-medium mb-1">Total Modal Diambil</h3>
+            <p class="text-2xl font-bold text-white">Rp {{ number_format($capitalTaken, 0, ',', '.') }}</p>
+        </div>
+        <div class="bg-red-600/10 border border-red-500/20 rounded-xl p-6">
+            <h3 class="text-red-400 text-sm font-medium mb-1">Total Laba Bersih Diambil</h3>
+            <p class="text-2xl font-bold text-white">Rp {{ number_format($profitTaken, 0, ',', '.') }}</p>
         </div>
     </div>
 
@@ -206,13 +214,13 @@
                         <select name="source_type" x-model="formData.source_type" required
                             class="w-full bg-slate-900/50 border border-slate-600 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500 transition-colors">
                             <option value="capital">Modal (Tersedia: Rp {{ number_format($capitalBalance, 0, ',', '.') }})</option>
-                            <option value="profit">Laba (Tersedia: Rp {{ number_format($profitBalance, 0, ',', '.') }})</option>
+                            <option value="profit">Laba Bersih (Tersedia: Rp {{ number_format($profitBalance, 0, ',', '.') }})</option>
                         </select>
                         <p class="text-xs text-slate-500 mt-1" x-show="formData.source_type == 'capital'">
                             Saldo Modal: Rp {{ number_format($capitalBalance, 0, ',', '.') }}
                         </p>
                         <p class="text-xs text-slate-500 mt-1" x-show="formData.source_type == 'profit'">
-                            Saldo Laba: Rp {{ number_format($profitBalance, 0, ',', '.') }}
+                            Saldo Laba Bersih: Rp {{ number_format($profitBalance, 0, ',', '.') }}
                         </p>
                     </div>
 

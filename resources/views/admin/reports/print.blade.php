@@ -97,7 +97,9 @@
         <h3 class="text-lg font-bold border-b border-black mb-2">RINGKASAN LABA RUGI</h3>
         @php
             $opExpense = $operationals->where('type', 'pengeluaran')->where('source_type', 'profit')->sum('amount');
-            $netProfit = $interestIncome - $opExpense;
+            $bonusNasabah = $bonusRefunds ?? 0;
+            $totalBeban = $opExpense + $bonusNasabah;
+            $netProfit = $interestIncome - $totalBeban;
         @endphp
         <table>
             <tr>
@@ -105,8 +107,12 @@
                 <td class="text-right">Rp {{ number_format($interestIncome, 0, ',', '.') }}</td>
             </tr>
             <tr>
-                <td>Total Beban Operasional (Sumber: Laba)</td>
+                <td>Beban Operasional (Sumber: Laba)</td>
                 <td class="text-right">(Rp {{ number_format($opExpense, 0, ',', '.') }})</td>
+            </tr>
+            <tr>
+                <td>Pengembalian Laba ke Nasabah</td>
+                <td class="text-right">(Rp {{ number_format($bonusNasabah, 0, ',', '.') }})</td>
             </tr>
             <tr class="font-bold">
                 <td>LABA BERSIH</td>
@@ -125,25 +131,37 @@
                     <th>Nasabah</th>
                     <th class="text-right">Jumlah</th>
                     <th class="text-center">Tenor</th>
+                    <th class="text-center">Status</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach($loans as $loan)
+                @php
+                    $remainingBalance = $loan->installments->where('status', 'unpaid')->sum('total_amount');
+                    $isLunas = $loan->status === 'completed' || $remainingBalance <= 0;
+                @endphp
                 <tr>
                     <td>{{ \Carbon\Carbon::parse($loan->disbursed_at)->format('d/m/Y') }}</td>
                     <td>{{ $loan->user->name }}</td>
                     <td class="text-right">Rp {{ number_format($loan->amount, 0, ',', '.') }}</td>
                     <td class="text-center">{{ $loan->duration }} Bln</td>
+                    <td class="text-center">
+                        @if($isLunas)
+                            <span style="color: green; font-weight: bold;">Lunas</span>
+                        @else
+                            <span style="color: orange;">Sisa: Rp {{ number_format($remainingBalance, 0, ',', '.') }}</span>
+                        @endif
+                    </td>
                 </tr>
                 @endforeach
                 @if($loans->isEmpty())
-                <tr><td colspan="4" class="text-center">Tidak ada data.</td></tr>
+                <tr><td colspan="5" class="text-center">Tidak ada data.</td></tr>
                 @endif
                 @if(!$loans->isEmpty())
                 <tr class="font-bold">
                     <td colspan="2" class="text-right">Total</td>
                     <td class="text-right">Rp {{ number_format($loans->sum('amount'), 0, ',', '.') }}</td>
-                    <td></td>
+                    <td colspan="2"></td>
                 </tr>
                 @endif
             </tbody>
@@ -157,21 +175,37 @@
                 <tr>
                     <th>Tgl</th>
                     <th>Deskripsi</th>
+                    <th class="text-center">Sumber</th>
                     <th class="text-center">Jenis</th>
                     <th class="text-right">Jumlah</th>
                 </tr>
             </thead>
             <tbody>
+                @php
+                    $capitalTakenPeriod = $operationals->where('type', 'pengeluaran')->where('source_type', 'capital')->sum('amount');
+                    $profitTakenPeriod = $operationals->where('type', 'pengeluaran')->where('source_type', 'profit')->sum('amount');
+                @endphp
                 @foreach($operationals as $op)
                 <tr>
                     <td>{{ \Carbon\Carbon::parse($op->date)->format('d/m/Y') }}</td>
                     <td>{{ $op->description }}</td>
+                    <td class="text-center">{{ $op->source_type == 'capital' ? 'Modal' : 'Laba' }}</td>
                     <td class="text-center">{{ ucfirst($op->type) }}</td>
                     <td class="text-right">Rp {{ number_format($op->amount, 0, ',', '.') }}</td>
                 </tr>
                 @endforeach
                 @if($operationals->isEmpty())
-                <tr><td colspan="4" class="text-center">Tidak ada data.</td></tr>
+                <tr><td colspan="5" class="text-center">Tidak ada data.</td></tr>
+                @endif
+                @if(!$operationals->isEmpty())
+                <tr class="font-bold" style="background-color: #f9f9f9;">
+                    <td colspan="4" class="text-right">Total Modal Diambil:</td>
+                    <td class="text-right">Rp {{ number_format($capitalTakenPeriod, 0, ',', '.') }}</td>
+                </tr>
+                <tr class="font-bold" style="background-color: #f9f9f9;">
+                    <td colspan="4" class="text-right">Total Laba Bersih Diambil:</td>
+                    <td class="text-right">Rp {{ number_format($profitTakenPeriod, 0, ',', '.') }}</td>
+                </tr>
                 @endif
             </tbody>
         </table>

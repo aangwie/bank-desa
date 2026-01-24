@@ -61,6 +61,11 @@ class ReportController extends Controller
         // Calculated Profit from Interest (in this period)
         $interestIncome = $installments->sum('amount_interest');
         
+        // Bonus Refunds to Customers (Pengembalian Laba ke Nasabah) - within period
+        $bonusRefunds = Saving::where('description', 'like', 'Bonus pelunasan%')
+            ->whereBetween('created_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])
+            ->sum('amount');
+        
         // 5. NERACA (Balance Sheet) - as of End Date
         $balanceSheet = $this->calculateBalanceSheet($endDate);
 
@@ -72,6 +77,7 @@ class ReportController extends Controller
             'operationals', 
             'profits',
             'interestIncome',
+            'bonusRefunds',
             'balanceSheet',
             'mode',
             'reportType',
@@ -101,7 +107,7 @@ class ReportController extends Controller
             $endDate = $request->input('end_date', Carbon::now()->endOfMonth()->toDateString());
         }
 
-        $loans = Loan::with('user')
+        $loans = Loan::with(['user', 'installments'])
             ->whereBetween('disbursed_at', [$startDate, $endDate])
             ->get();
 
@@ -118,6 +124,12 @@ class ReportController extends Controller
             ->get();
 
         $interestIncome = $installments->sum('amount_interest');
+        
+        // Bonus Refunds to Customers (Pengembalian Laba ke Nasabah) - within period
+        $bonusRefunds = Saving::where('description', 'like', 'Bonus pelunasan%')
+            ->whereBetween('created_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])
+            ->sum('amount');
+        
         $balanceSheet = $this->calculateBalanceSheet($endDate);
 
         return view('admin.reports.print', compact(
@@ -128,6 +140,7 @@ class ReportController extends Controller
             'operationals', 
             'profits',
             'interestIncome',
+            'bonusRefunds',
             'balanceSheet',
             'reportType'
         ));
@@ -161,8 +174,13 @@ class ReportController extends Controller
             ->where('date', '<=', $date)
             ->sum('amount');
         
-        // Net Interest (Bunga Bersih = Total Bunga - Beban dari Laba)
-        $netInterest = $totalInterestIncome - $operationalFromProfit;
+        // Bonus Refunds to Customers (Pengembalian Laba ke Nasabah)
+        $bonusRefunds = Saving::where('description', 'like', 'Bonus pelunasan%')
+            ->where('created_at', '<=', $date . ' 23:59:59')
+            ->sum('amount');
+        
+        // Net Interest (Bunga Bersih = Total Bunga - Beban Operasional - Bonus Pengembalian)
+        $netInterest = $totalInterestIncome - $operationalFromProfit - $bonusRefunds;
         
         // Total Savings Balance (Saldo Simpanan)
         $totalSavingsCredit = Saving::whereIn('type', ['mandatory', 'voluntary', 'mitigation'])

@@ -25,12 +25,22 @@ class ProfitController extends Controller
         // Following user formula: 
         // 1. Total Laba Kotor = Sum of all positive profit entries
         // 2. Pengembalian Laba ke Nasabah = Sum of all interest bonuses given to nasabah
-        // 3. Total Laba Tersedia = Laba Kotor - Pengembalian
+        // 3. Laba Diambil Operasional = Sum of operational expenses from profit
+        // 4. Total Laba Bersih = Laba Kotor - Pengembalian - Laba Operasional
         $totalLabaKotor = Profit::where('amount', '>', 0)->sum('amount');
         $totalPengembalian = \App\Models\Saving::where('description', 'like', 'Bonus pelunasan%')->sum('amount');
-        $totalLabaTersedia = $totalLabaKotor - $totalPengembalian;
+        $labaOperasional = \App\Models\Operational::where('type', 'pengeluaran')
+            ->where('source_type', 'profit')
+            ->sum('amount');
+        $totalLabaBersih = $totalLabaKotor - $totalPengembalian - $labaOperasional;
 
-        return view('admin.management.profits.index', compact('profits', 'totalLabaKotor', 'totalPengembalian', 'totalLabaTersedia'));
+        return view('admin.management.profits.index', compact(
+            'profits', 
+            'totalLabaKotor', 
+            'totalPengembalian', 
+            'labaOperasional',
+            'totalLabaBersih'
+        ));
     }
 
     public function store(Request $request)

@@ -31,17 +31,22 @@ class DashboardController extends Controller
                 ->where('amount', '>', 0)
                 ->sum('amount');
 
-            $stats['total_operational'] = \App\Models\OperationalExpense::whereBetween('date', [$startDate, $endDate])
+            // Total net profit taken for operational expenses (from Operational table with source_type = 'profit')
+            $stats['total_operational'] = \App\Models\Operational::where('type', 'pengeluaran')
+                ->where('source_type', 'profit')
+                ->whereBetween('date', [$startDate, $endDate])
                 ->sum('amount');
 
             $stats['net_profit'] = \App\Models\Profit::whereBetween('date', [$startDate, $endDate])
+                ->where('amount', '>', 0)
                 ->sum('amount');
             
             $stats['total_bonuses'] = \App\Models\Saving::whereBetween('created_at', [$startDate, $endDate])
                 ->where('description', 'like', 'Bonus pelunasan%')
                 ->sum('amount');
             
-            $stats['net_profit'] -= $stats['total_bonuses'];
+            // Net Profit = Gross Profit - Profit Operational - Profit Return (bonuses)
+            $stats['net_profit'] = $stats['net_profit'] - $stats['total_operational'] - $stats['total_bonuses'];
 
             // Modal Stats (Overall Balance, not period-filtered for consistency)
             // Initial Capital = Net non-loan credits/debits
