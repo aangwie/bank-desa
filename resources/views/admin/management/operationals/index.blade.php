@@ -56,6 +56,7 @@
             <h1 class="text-2xl font-bold text-white">Manajemen Operasional</h1>
             <p class="text-slate-400">Kelola data pemasukan dan pengeluaran operasional.</p>
         </div>
+        @if(auth()->user()->role !== 'pengawas')
         <button @click="openModal('create')" 
             class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors flex items-center gap-2">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -63,6 +64,7 @@
             </svg>
             Tambah Operasional
         </button>
+        @endif
     </div>
 
     <!-- Balance Summary -->
@@ -100,7 +102,9 @@
                         <th class="px-6 py-4">Sumber</th>
                         <th class="px-6 py-4">Keterangan</th>
                         <th class="px-6 py-4 text-right">Jumlah</th>
+                        @if(auth()->user()->role !== 'pengawas')
                         <th class="px-6 py-4 text-center">Aksi</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-700">
@@ -120,6 +124,7 @@
                             </td>
                             <td class="px-6 py-4">{{ $op->description ?? '-' }}</td>
                             <td class="px-6 py-4 text-right font-medium">Rp {{ number_format($op->amount, 0, ',', '.') }}</td>
+                            @if(auth()->user()->role !== 'pengawas')
                             <td class="px-6 py-4 text-center">
                                 <div class="flex justify-center gap-2">
                                     <button @click="openModal('edit', {{ $op }})" 
@@ -140,6 +145,7 @@
                                     </form>
                                 </div>
                             </td>
+                            @endif
                         </tr>
                     @empty
                         <tr>

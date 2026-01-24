@@ -9,7 +9,13 @@ class AdminSavingController extends Controller
 {
     public function index(Request $request)
     {
-        $users = \App\Models\User::where('role', 'nasabah')->orderBy('name')->get();
+        if (!in_array(auth()->user()->role, ['admin', 'pengelola', 'pengawas'])) {
+            abort(403);
+        }
+        $users = \App\Models\User::where('role', 'nasabah')
+            ->where('is_approved', true)
+            ->orderBy('name')
+            ->get();
         $selectedUser = null;
         $savings = collect([]); // Default empty
         $totalMandatory = 0;

@@ -56,6 +56,7 @@
             <h1 class="text-2xl font-bold text-white">Manajemen Modal</h1>
             <p class="text-slate-400">Kelola data modal masuk dan keluar.</p>
         </div>
+        @if(auth()->user()->role !== 'pengawas')
         <button @click="openModal('create')" 
             class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors flex items-center gap-2">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -63,13 +64,25 @@
             </svg>
             Tambah Modal
         </button>
+        @endif
     </div>
 
-    <!-- Stats Cards (Optional) -->
+    <!-- Stats Cards -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
         <div class="bg-slate-800 p-6 rounded-xl border border-slate-700">
+            <h3 class="text-slate-400 text-sm font-medium">Modal Masuk</h3>
+            <p class="text-2xl font-bold text-emerald-400 mt-2">Rp {{ number_format($totalModalMasuk, 0, ',', '.') }}</p>
+            <p class="text-xs text-slate-500 mt-1">Total kredit masuk</p>
+        </div>
+        <div class="bg-slate-800 p-6 rounded-xl border border-slate-700">
+            <h3 class="text-slate-400 text-sm font-medium">Modal Keluar</h3>
+            <p class="text-2xl font-bold {{ $modalKeluar > 0 ? 'text-amber-400' : 'text-slate-500' }} mt-2">Rp {{ number_format($modalKeluar, 0, ',', '.') }}</p>
+            <p class="text-xs text-slate-500 mt-1">Pinjaman belum kembali</p>
+        </div>
+        <div class="bg-slate-800 p-6 rounded-xl border border-slate-700">
             <h3 class="text-slate-400 text-sm font-medium">Total Modal</h3>
-            <p class="text-2xl font-bold text-white mt-2">Rp {{ number_format(\App\Models\Capital::sum('amount'), 0, ',', '.') }}</p>
+            <p class="text-2xl font-bold text-white mt-2">Rp {{ number_format($totalModal, 0, ',', '.') }}</p>
+            <p class="text-xs text-slate-500 mt-1">Saldo modal saat ini</p>
         </div>
     </div>
 
@@ -97,7 +110,9 @@
                         <th class="px-6 py-4 text-right">Kredit</th>
                         <th class="px-6 py-4 text-right">Debet</th>
                         <th class="px-6 py-4 text-right">Jumlah</th>
+                        @if(auth()->user()->role !== 'pengawas')
                         <th class="px-6 py-4 text-center">Aksi</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-700">
@@ -108,13 +123,10 @@
                             <td class="px-6 py-4">{{ $capital->description ?? '-' }}</td>
                             <td class="px-6 py-4 text-right font-medium text-green-400">{{ $capital->credit > 0 ? 'Rp ' . number_format($capital->credit, 0, ',', '.') : '-' }}</td>
                             <td class="px-6 py-4 text-right font-medium text-red-400">{{ $capital->debit > 0 ? 'Rp ' . number_format($capital->debit, 0, ',', '.') : '-' }}</td>
-                            <td class="px-6 py-4 text-right font-medium {{ $capital->amount >= 0 ? 'text-white' : 'text-red-400' }}">
-                                @if($capital->amount >= 0)
-                                    Rp {{ number_format($capital->amount, 0, ',', '.') }}
-                                @else
-                                    -
-                                @endif
+                            <td class="px-6 py-4 text-right font-medium {{ ($balanceMap[$capital->id] ?? 0) >= 0 ? 'text-white' : 'text-red-400' }}">
+                                Rp {{ number_format($balanceMap[$capital->id] ?? 0, 0, ',', '.') }}
                             </td>
+                            @if(auth()->user()->role !== 'pengawas')
                             <td class="px-6 py-4 text-center">
                                 <div class="flex justify-center gap-2">
                                     <button @click="openModal('edit', {{ $capital }})" 
@@ -135,6 +147,7 @@
                                     </form>
                                 </div>
                             </td>
+                            @endif
                         </tr>
                     @empty
                         <tr>

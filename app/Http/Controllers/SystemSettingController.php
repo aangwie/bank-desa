@@ -9,6 +9,9 @@ class SystemSettingController extends Controller
 {
     public function smtp()
     {
+        if (auth()->user()->role !== 'admin') {
+            abort(403);
+        }
         $settings = Setting::whereIn('key', [
             'smtp_host', 'smtp_port', 'smtp_username', 'smtp_password', 'smtp_encryption', 'smtp_from_address', 'smtp_from_name'
         ])->pluck('value', 'key');
@@ -18,6 +21,9 @@ class SystemSettingController extends Controller
 
     public function updateSmtp(Request $request)
     {
+        if (auth()->user()->role !== 'admin') {
+            abort(403);
+        }
         $validated = $request->validate([
             'smtp_host' => 'required|string',
             'smtp_port' => 'required|numeric',
@@ -37,6 +43,9 @@ class SystemSettingController extends Controller
 
     public function whatsapp()
     {
+        if (auth()->user()->role !== 'admin') {
+            abort(403);
+        }
         $settings = Setting::whereIn('key', [
             'wa_api_url', 'wa_api_key', 'wa_sender_number'
         ])->pluck('value', 'key');
@@ -46,6 +55,9 @@ class SystemSettingController extends Controller
 
     public function updateWhatsapp(Request $request)
     {
+        if (auth()->user()->role !== 'admin') {
+            abort(403);
+        }
         $validated = $request->validate([
             'wa_api_url' => 'required|url',
             'wa_api_key' => 'required|string',
@@ -60,6 +72,9 @@ class SystemSettingController extends Controller
     }
     public function testEmail(Request $request)
     {
+        if (auth()->user()->role !== 'admin') {
+            abort(403);
+        }
         $request->validate(['test_email' => 'required|email']);
         
         $settings = Setting::whereIn('key', [
@@ -95,6 +110,9 @@ class SystemSettingController extends Controller
 
     public function testWhatsapp(Request $request)
     {
+        if (auth()->user()->role !== 'admin') {
+            abort(403);
+        }
         $request->validate([
             'test_number' => 'required|string',
             'test_message' => 'required|string',

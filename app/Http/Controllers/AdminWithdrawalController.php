@@ -11,7 +11,7 @@ class AdminWithdrawalController extends Controller
 {
     public function index()
     {
-        if (!in_array(auth()->user()->role, ['admin', 'pengelola'])) {
+        if (!in_array(auth()->user()->role, ['admin', 'pengelola', 'pengawas'])) {
             abort(403);
         }
 

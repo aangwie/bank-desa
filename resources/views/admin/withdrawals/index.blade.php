@@ -29,7 +29,9 @@
                         <th class="px-6 py-4 font-bold">Pinjaman</th>
                         <th class="px-6 py-4 font-bold">Jumlah Dicairkan</th>
                         <th class="px-6 py-4 font-bold">Waktu Pengajuan</th>
+                        @if(auth()->user()->role !== 'pengawas')
                         <th class="px-6 py-4 font-bold text-center">Aksi</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-700/50">
@@ -48,6 +50,7 @@
                             <td class="px-6 py-4 text-xs text-slate-500">
                                 {{ $req->created_at->format('d/m/Y H:i') }}
                             </td>
+                            @if(auth()->user()->role !== 'pengawas')
                             <td class="px-6 py-4">
                                 <div class="flex items-center justify-center gap-2">
                                     <button type="button" 
@@ -63,6 +66,7 @@
                                     </button>
                                 </div>
                             </td>
+                            @endif
                         </tr>
                     @endforeach
                 </tbody>
@@ -83,7 +87,9 @@
                         <th class="px-6 py-4 font-bold text-right">Nominal</th>
                         <th class="px-6 py-4 font-bold">Catatan</th>
                         <th class="px-6 py-4 font-bold">Waktu Proses</th>
+                        @if(auth()->user()->role !== 'pengawas')
                         <th class="px-6 py-4 font-bold text-center">Aksi</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-700/50">
@@ -114,6 +120,7 @@
                             <td class="px-6 py-4 text-xs text-slate-500">
                                 {{ $h->updated_at->format('d/m/Y H:i') }}
                             </td>
+                            @if(auth()->user()->role !== 'pengawas')
                             <td class="px-6 py-4 text-center">
                                 @if($h->status === 'approved')
                                     <form action="{{ route('admin.withdrawals.revoke', $h->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin membatalkan persetujuan ini? Dana yang sudah dicairkan akan ditarik kembali dari saldo utama nasabah.')">
@@ -126,6 +133,7 @@
                                     <span class="text-slate-600">-</span>
                                 @endif
                             </td>
+                            @endif
                         </tr>
                     @endforeach
                 </tbody>

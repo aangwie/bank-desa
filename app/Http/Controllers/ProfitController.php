@@ -9,6 +9,9 @@ class ProfitController extends Controller
 {
     public function index(Request $request)
     {
+        if (!in_array(auth()->user()->role, ['admin', 'pengelola', 'pengawas'])) {
+            abort(403);
+        }
         $query = Profit::query();
 
         if ($request->filled('search')) {
@@ -32,6 +35,9 @@ class ProfitController extends Controller
 
     public function store(Request $request)
     {
+        if (!in_array(auth()->user()->role, ['admin', 'pengelola'])) {
+            abort(403);
+        }
         $validated = $request->validate([
             'amount' => 'required|numeric|min:0',
             'source' => 'required|string|max:255',
@@ -46,6 +52,9 @@ class ProfitController extends Controller
 
     public function update(Request $request, Profit $profit)
     {
+        if (!in_array(auth()->user()->role, ['admin', 'pengelola'])) {
+            abort(403);
+        }
         $validated = $request->validate([
             'amount' => 'required|numeric|min:0',
             'source' => 'required|string|max:255',
@@ -60,6 +69,9 @@ class ProfitController extends Controller
 
     public function destroy(Profit $profit)
     {
+        if (!in_array(auth()->user()->role, ['admin', 'pengelola'])) {
+            abort(403);
+        }
         $profit->delete();
         return back()->with('success', 'Data Laba berhasil dihapus.');
     }

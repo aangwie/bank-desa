@@ -12,6 +12,9 @@ class OperationalController extends Controller
 {
     public function index(Request $request)
     {
+        if (!in_array(auth()->user()->role, ['admin', 'pengelola', 'pengawas'])) {
+            abort(403);
+        }
         $query = Operational::query();
 
         if ($request->filled('search')) {
@@ -30,6 +33,9 @@ class OperationalController extends Controller
 
     public function store(Request $request)
     {
+        if (!in_array(auth()->user()->role, ['admin', 'pengelola'])) {
+            abort(403);
+        }
         $validated = $request->validate([
             'amount' => 'required|numeric|min:0',
             'type' => 'required|in:pemasukan,pengeluaran',
@@ -77,6 +83,9 @@ class OperationalController extends Controller
 
     public function update(Request $request, Operational $operational)
     {
+        if (!in_array(auth()->user()->role, ['admin', 'pengelola'])) {
+            abort(403);
+        }
         $validated = $request->validate([
             'amount' => 'required|numeric|min:0',
             'type' => 'required|in:pemasukan,pengeluaran',
@@ -138,6 +147,9 @@ class OperationalController extends Controller
 
     public function destroy(Operational $operational)
     {
+        if (!in_array(auth()->user()->role, ['admin', 'pengelola'])) {
+            abort(403);
+        }
         DB::transaction(function () use ($operational) {
             // Delete linked records first
             Capital::where('operational_id', $operational->id)->delete();

@@ -65,7 +65,21 @@
             $totalMandatory = \App\Models\Saving::where('loan_id', $loan->id)->where('type', 'mandatory')->sum('amount');
             $withdrawn = \App\Models\Saving::where('loan_id', $loan->id)->where('type', 'withdrawal')->sum('amount');
             $mandatoryBalance = $totalMandatory - $withdrawn;
+            
+            $remainingBalance = $loan->installments->where('status', 'unpaid')->sum('total_amount');
         @endphp
+
+        @if(in_array(auth()->user()->role, ['admin', 'pengelola']))
+        <div class="bg-red-600/10 rounded-3xl border border-red-500/20 p-6 shadow-xl">
+            <h3 class="text-xs font-semibold text-red-400 uppercase tracking-wider mb-4">Sisa Pinjaman Aktif</h3>
+            <div class="flex justify-between items-end">
+                <div>
+                    <label class="text-[10px] text-red-300/60 uppercase tracking-tighter">Total Belum Bayar</label>
+                    <p class="text-2xl font-bold text-white">Rp {{ number_format($remainingBalance, 0, ',', '.') }}</p>
+                </div>
+            </div>
+        </div>
+        @endif
 
         <div class="bg-indigo-600/10 rounded-3xl border border-indigo-500/20 p-6 shadow-xl">
             <h3 class="text-sm font-semibold text-indigo-400 uppercase tracking-wider mb-4">Tabungan Wajib Pinjaman</h3>
@@ -74,7 +88,7 @@
                     <label class="text-xs text-indigo-300/60 uppercase tracking-tighter">Terkumpul</label>
                     <p class="text-2xl font-bold text-white">Rp {{ number_format($mandatoryBalance, 0, ',', '.') }}</p>
                 </div>
-                @if($loan->status === 'paid' && $mandatoryBalance > 0)
+                @if($loan->status === 'paid' && $mandatoryBalance > 0 && auth()->user()->role !== 'pengawas')
                 <form action="{{ route('loans.withdraw-mandatory', $loan) }}" method="POST">
                     @csrf
                     <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition-all shadow-lg shadow-indigo-600/20" hidden>
@@ -100,7 +114,7 @@
                             <th class="px-6 py-4">Jatuh Tempo</th>
                             <th class="px-6 py-4">Jumlah</th>
                             <th class="px-6 py-4">Status</th>
-                            @if(auth()->user()->role !== 'nasabah')
+                            @if(!in_array(auth()->user()->role, ['nasabah', 'pengawas']))
                             <th class="px-6 py-4 text-right">Aksi</th>
                             @endif
                         </tr>
@@ -122,7 +136,7 @@
                                     {{ $inst->status === 'paid' ? 'LUNAS' : 'BELUM BAYAR' }}
                                 </span>
                             </td>
-                            @if(auth()->user()->role !== 'nasabah')
+                            @if(!in_array(auth()->user()->role, ['nasabah', 'pengawas']))
                             <td class="px-6 py-4 text-right space-x-2">
                                 @if($inst->status === 'unpaid' && in_array(auth()->user()->role, ['admin', 'pengelola']))
                                 <button type="button" 

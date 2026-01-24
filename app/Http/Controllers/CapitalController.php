@@ -9,6 +9,9 @@ class CapitalController extends Controller
 {
     public function index(Request $request)
     {
+        if (!in_array(auth()->user()->role, ['admin', 'pengelola', 'pengawas'])) {
+            abort(403);
+        }
         $query = Capital::query();
 
         if ($request->filled('search')) {
@@ -17,13 +20,48 @@ class CapitalController extends Controller
                   ->orWhere('source', 'like', "%$search%");
         }
 
-        $capitals = $query->orderBy('date', 'desc')->paginate(10);
+        // Get all capitals ordered by date ascending for running balance
+        $allCapitals = Capital::orderBy('date', 'asc')->orderBy('id', 'asc')->get();
+        
+        // Calculate running balance
+        $runningBalance = 0;
+        $balanceMap = [];
+        foreach ($allCapitals as $capital) {
+            $runningBalance += ($capital->credit - $capital->debit);
+            $balanceMap[$capital->id] = $runningBalance;
+        }
 
-        return view('admin.management.capitals.index', compact('capitals'));
+        $capitals = $query->orderBy('date', 'asc')->orderBy('id', 'asc')->paginate(10);
+
+        // Calculate stats for cards
+        // Modal Masuk = Initial capital minus non-loan withdrawals (Remaining Initial Capital)
+        $initialCredits = Capital::where('source', 'not like', 'Angsuran Pokok Pinjaman%')->sum('credit');
+        $otherDebits = Capital::where('source', 'not like', 'Pencairan Pinjaman%')->sum('debit');
+        $totalModalMasuk = $initialCredits - $otherDebits;
+        
+        // Modal Keluar = Outstanding Loans (Disbursements - Repayments)
+        $totalLoanDisbursements = Capital::where('source', 'like', 'Pencairan Pinjaman%')->sum('debit');
+        $installmentReturns = Capital::where('source', 'like', 'Angsuran Pokok Pinjaman%')->sum('credit');
+        $modalKeluar = $totalLoanDisbursements - $installmentReturns;
+        if ($modalKeluar < 0) $modalKeluar = 0;
+        
+        // Total Modal = Cash on Hand (Masuk - Keluar)
+        $totalModal = $totalModalMasuk - $modalKeluar;
+
+        return view('admin.management.capitals.index', compact(
+            'capitals', 
+            'balanceMap', 
+            'totalModalMasuk', 
+            'modalKeluar', 
+            'totalModal'
+        ));
     }
 
     public function store(Request $request)
     {
+        if (!in_array(auth()->user()->role, ['admin', 'pengelola'])) {
+            abort(403);
+        }
         $validated = $request->validate([
             'credit' => 'required|numeric|min:0',
             'debit' => 'required|numeric|min:0',
@@ -41,6 +79,9 @@ class CapitalController extends Controller
 
     public function update(Request $request, Capital $capital)
     {
+        if (!in_array(auth()->user()->role, ['admin', 'pengelola'])) {
+            abort(403);
+        }
         $validated = $request->validate([
             'credit' => 'required|numeric|min:0',
             'debit' => 'required|numeric|min:0',
@@ -58,6 +99,9 @@ class CapitalController extends Controller
 
     public function destroy(Capital $capital)
     {
+        if (!in_array(auth()->user()->role, ['admin', 'pengelola'])) {
+            abort(403);
+        }
         $capital->delete();
         return back()->with('success', 'Data Modal berhasil dihapus.');
     }

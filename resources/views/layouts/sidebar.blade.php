@@ -61,7 +61,7 @@
             </svg>
             <span x-show="!sidebarMinimized" x-transition.opacity class="ml-3 whitespace-nowrap">Pinjaman &
                 Kredit</span>
-            @if(in_array(auth()->user()->role, ['admin', 'pengelola']) && isset($pendingLoans) && $pendingLoans > 0)
+            @if(in_array(auth()->user()->role, ['admin', 'pengelola', 'pengawas']) && isset($pendingLoans) && $pendingLoans > 0)
                 <span x-show="!sidebarMinimized" class="bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full ml-auto">
                     {{ $pendingLoans }}
                 </span>
@@ -69,7 +69,7 @@
             @endif
         </a>
 
-        @if(in_array(auth()->user()->role, ['admin', 'pengelola']))
+        @if(in_array(auth()->user()->role, ['admin', 'pengelola', 'pengawas']))
             <!-- Management Dropdown -->
             <div x-data="{ open: {{ request()->routeIs('admin.management.*') ? 'true' : 'false' }} }">
                 <button @click="open = !open" :class="sidebarMinimized ? 'justify-center px-0' : 'px-4'"
@@ -157,6 +157,7 @@
                 <span x-show="!sidebarMinimized" x-transition.opacity class="ml-3 whitespace-nowrap">Suku Bunga</span>
             </a>
 
+            @if(auth()->user()->role === 'admin')
             <!-- System Settings Dropdown -->
             <div x-data="{ open: {{ request()->routeIs('admin.system.*') ? 'true' : 'false' }} }">
                 <button @click="open = !open" :class="sidebarMinimized ? 'justify-center px-0' : 'px-4'"
@@ -192,10 +193,11 @@
                     </a>
                 </div>
             </div>
+            @endif
         @endif
 
         
-        @if(auth()->user()->role === 'admin')
+        @if(in_array(auth()->user()->role, ['admin', 'pengawas']))
             <a href="{{ route('users.index') }}" :class="sidebarMinimized ? 'justify-center px-0' : 'px-4'"
                 class="flex items-center py-3 {{ request()->routeIs('users.*') ? 'bg-blue-600/10 text-blue-400' : 'hover:bg-slate-700/50 text-slate-400' }} rounded-xl transition-all duration-200">
                 <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">

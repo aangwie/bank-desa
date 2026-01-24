@@ -11,11 +11,17 @@ class BackupController extends Controller
 {
     public function index()
     {
+        if (auth()->user()->role !== 'admin') {
+            abort(403);
+        }
         return view('admin.system.backup');
     }
 
     public function store()
     {
+        if (auth()->user()->role !== 'admin') {
+            abort(403);
+        }
         $filename = 'backup-' . date('Y-m-d-H-i-s') . '.sql';
         
         // Settings/Configs
@@ -67,6 +73,9 @@ class BackupController extends Controller
 
     public function restore(Request $request)
     {
+        if (auth()->user()->role !== 'admin') {
+            abort(403);
+        }
         $request->validate([
             'backup_file' => 'required|file|mimes:sql,txt',
         ]);
@@ -91,6 +100,9 @@ class BackupController extends Controller
     }
     public function reset(Request $request)
     {
+        if (auth()->user()->role !== 'admin') {
+            abort(403);
+        }
         $request->validate([
             'admin_password' => 'required',
         ]);

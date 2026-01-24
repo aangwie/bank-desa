@@ -8,6 +8,7 @@
             <h2 class="text-2xl font-bold text-white">Kelola Pengguna</h2>
             <p class="text-slate-400">Daftar semua pengguna dalam sistem LKD.</p>
         </div>
+        @if(auth()->user()->role === 'admin')
         <a href="{{ route('users.create') }}"
             class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl transition-all duration-200 flex items-center shadow-lg shadow-blue-600/20 w-fit">
             <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -15,6 +16,7 @@
             </svg>
             Tambah Pengguna
         </a>
+        @endif
     </div>
 
     <!-- Users Table -->
@@ -27,7 +29,9 @@
                         <th class="px-6 py-4">Nama Lengkap</th>
                         <th class="px-6 py-4">NIK</th>
                         <th class="px-6 py-4">Peran</th>
+                        @if(auth()->user()->role === 'admin')
                         <th class="px-6 py-4 text-right">Aksi</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-700/50 text-sm">
@@ -39,10 +43,11 @@
                             <td class="px-6 py-4">
                                 <span
                                     class="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider rounded-lg
-                                    {{ $user->role === 'admin' ? 'bg-indigo-400/10 text-indigo-400' : ($user->role === 'pengelola' ? 'bg-amber-400/10 text-amber-400' : 'bg-emerald-400/10 text-emerald-400') }}">
+                                    {{ $user->role === 'admin' ? 'bg-indigo-400/10 text-indigo-400' : ($user->role === 'pengelola' ? 'bg-amber-400/10 text-amber-400' : ($user->role === 'pengawas' ? 'bg-purple-400/10 text-purple-400' : 'bg-emerald-400/10 text-emerald-400')) }}">
                                     {{ $user->role }}
                                 </span>
                             </td>
+                            @if(auth()->user()->role === 'admin')
                             <td class="px-6 py-4 text-right space-x-2">
                                 <a href="{{ route('users.edit', $user) }}"
                                     class="inline-flex items-center px-3 py-1.5 bg-slate-700/50 hover:bg-slate-700 text-slate-300 rounded-lg transition-colors text-xs">
@@ -63,6 +68,7 @@
                                     </form>
                                 @endif
                             </td>
+                            @endif
                         </tr>
                     @empty
                         <tr>

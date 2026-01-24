@@ -17,8 +17,8 @@ class SavingController extends Controller
 
         if ($user->role === 'nasabah') {
             $query->where('user_id', $user->id);
-        } else {
-            // Admin/Pengelola can filter by user
+            // Admin/Pengelola/Pengawas can filter by user
+        } else if (in_array($user->role, ['admin', 'pengelola', 'pengawas'])) {
             if ($request->has('user_id') && $request->user_id) {
                 $query->where('user_id', $request->user_id);
             }
@@ -50,6 +50,9 @@ class SavingController extends Controller
 
     public function store(Request $request)
     {
+        if (auth()->user()->role === 'pengawas') {
+            return back()->with('error', 'Akses ditolak. Pengawas hanya memiliki hak akses lihat.');
+        }
         $validated = $request->validate([
             'user_id' => 'required|exists:users,id',
             'amount' => 'required|numeric|min:0',
@@ -75,8 +78,12 @@ class SavingController extends Controller
 
     public function destroy(Saving $saving)
     {
-        if (auth()->user()->role !== 'admin') {
-            return back()->with('error', 'Hanya administrator yang dapat menghapus transaksi.');
+        if (auth()->user()->role !== 'admin' && auth()->user()->role !== 'pengelola') {
+            return back()->with('error', 'Hanya administrator atau pengelola yang dapat menghapus transaksi.');
+        }
+
+        if (auth()->user()->role === 'pengawas') {
+            return back()->with('error', 'Akses ditolak. Pengawas hanya memiliki hak akses lihat.');
         }
 
         $saving->delete();

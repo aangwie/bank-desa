@@ -30,23 +30,62 @@
     <!-- NERACA Summary -->
     <div class="section">
         <h3 class="text-lg font-bold border-b border-black mb-4">RINGKASAN NERACA (PER {{ \Carbon\Carbon::parse($endDate)->format('d/m/Y') }})</h3>
-        <table class="w-full">
-            <tr>
-                <td class="w-1/2 align-top text-xs p-0 border-0">
+        <table style="border: none; margin-bottom: 0;">
+            <tr style="border: none;">
+                <!-- Column AKTIVA -->
+                <td style="border: none; width: 48%; vertical-align: top; padding: 0;">
                     <table class="w-full">
-                        <tr><th colspan="2">AKTIVA (ASET)</th></tr>
-                        <tr><td>Kas (Cash)</td><td class="text-right">Rp {{ number_format($balanceSheet['assets']['cash'], 0, ',', '.') }}</td></tr>
-                        <tr><td>Piutang Pinjaman</td><td class="text-right">Rp {{ number_format($balanceSheet['assets']['receivables'], 0, ',', '.') }}</td></tr>
-                        <tr class="font-bold"><td>TOTAL ASET</td><td class="text-right">Rp {{ number_format($balanceSheet['assets']['total'], 0, ',', '.') }}</td></tr>
+                        <thead>
+                            <tr>
+                                <th colspan="2" class="text-center bg-gray-100">AKTIVA (ASET)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Kas (Cash)</td>
+                                <td class="text-right">Rp {{ number_format($balanceSheet['assets']['cash'], 0, ',', '.') }}</td>
+                            </tr>
+                            <tr>
+                                <td>Piutang Pinjaman</td>
+                                <td class="text-right">Rp {{ number_format($balanceSheet['assets']['receivables'], 0, ',', '.') }}</td>
+                            </tr>
+                            <tr class="font-bold bg-gray-50">
+                                <td>TOTAL AKTIVA</td>
+                                <td class="text-right">Rp {{ number_format($balanceSheet['assets']['total'], 0, ',', '.') }}</td>
+                            </tr>
+                        </tbody>
                     </table>
                 </td>
-                <td class="w-1/2 align-top text-xs p-0 border-0 pl-4">
+
+                <td style="border: none; width: 4%;"></td> <!-- Spacer -->
+
+                <!-- Column PASIVA -->
+                <td style="border: none; width: 48%; vertical-align: top; padding: 0;">
                     <table class="w-full">
-                        <tr><th colspan="2">PASIVA & EKUITAS</th></tr>
-                        <tr><td>Simpanan Nasabah (Kewajiban)</td><td class="text-right">Rp {{ number_format($balanceSheet['liabilities']['savings'], 0, ',', '.') }}</td></tr>
-                        <tr><td>Modal Dasar</td><td class="text-right">Rp {{ number_format($balanceSheet['equity']['capital'], 0, ',', '.') }}</td></tr>
-                        <tr><td>Laba Ditahan</td><td class="text-right">Rp {{ number_format($balanceSheet['equity']['retained_earnings'], 0, ',', '.') }}</td></tr>
-                        <tr class="font-bold"><td>TOTAL PASIVA & EKUITAS</td><td class="text-right">Rp {{ number_format($balanceSheet['liabilities']['total'] + $balanceSheet['equity']['total'], 0, ',', '.') }}</td></tr>
+                        <thead>
+                            <tr>
+                                <th colspan="2" class="text-center bg-gray-100">PASIVA (KEWAJIBAN)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Simpanan Nasabah</td>
+                                <td class="text-right">Rp {{ number_format($balanceSheet['liabilities']['savings'], 0, ',', '.') }}</td>
+                            </tr>
+                            <tr>
+                                <td>Modal Awal</td>
+                                <td class="text-right">Rp {{ number_format($balanceSheet['liabilities']['capital'], 0, ',', '.') }}</td>
+                            </tr>
+                            <tr>
+                                <td>Bunga Bersih</td>
+                                <td class="text-right">Rp {{ number_format($balanceSheet['liabilities']['net_interest'], 0, ',', '.') }}</td>
+                            </tr>
+                            <!-- Total -->
+                            <tr class="font-bold bg-gray-50">
+                                <td>TOTAL PASIVA</td>
+                                <td class="text-right">Rp {{ number_format($balanceSheet['liabilities']['total'], 0, ',', '.') }}</td>
+                            </tr>
+                        </tbody>
                     </table>
                 </td>
             </tr>
@@ -57,19 +96,16 @@
     <div class="section">
         <h3 class="text-lg font-bold border-b border-black mb-2">RINGKASAN LABA RUGI</h3>
         @php
-            $opIncome = $operationals->where('type', 'pemasukan')->sum('amount');
-            $opExpense = $operationals->where('type', 'pengeluaran')->sum('amount');
-            $profitOther = $profits->sum('amount');
-            $totalIncome = $interestIncome + $opIncome + $profitOther;
-            $netProfit = $totalIncome - $opExpense;
+            $opExpense = $operationals->where('type', 'pengeluaran')->where('source_type', 'profit')->sum('amount');
+            $netProfit = $interestIncome - $opExpense;
         @endphp
         <table>
             <tr>
-                <td>Total Pendapatan (Bunga + Operasional + Lainnya)</td>
-                <td class="text-right">Rp {{ number_format($totalIncome, 0, ',', '.') }}</td>
+                <td>Total Pendapatan (Bunga)</td>
+                <td class="text-right">Rp {{ number_format($interestIncome, 0, ',', '.') }}</td>
             </tr>
             <tr>
-                <td>Total Beban Operasional</td>
+                <td>Total Beban Operasional (Sumber: Laba)</td>
                 <td class="text-right">(Rp {{ number_format($opExpense, 0, ',', '.') }})</td>
             </tr>
             <tr class="font-bold">

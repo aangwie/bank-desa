@@ -17,7 +17,9 @@
                         <th class="px-6 py-4">Kontak</th>
                         <th class="px-6 py-4">Dokumen KTP</th>
                         <th class="px-6 py-4">Waktu Daftar</th>
+                        @if(auth()->user()->role !== 'pengawas')
                         <th class="px-6 py-4 text-center">Aksi</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-700/50 text-sm">
@@ -55,6 +57,7 @@
                             <td class="px-6 py-4 text-slate-400 font-mono text-sm">
                                 {{ $user->created_at->format('d/m/Y H:i') }}
                             </td>
+                            @if(auth()->user()->role !== 'pengawas')
                             <td class="px-6 py-4">
                                 <div class="flex items-center justify-center gap-2">
                                     <form action="{{ route('admin.registrations.approve', $user->id) }}" method="POST"
@@ -77,6 +80,7 @@
                                     </form>
                                 </div>
                             </td>
+                            @endif
                         </tr>
                     @endforeach
                 </tbody>

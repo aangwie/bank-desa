@@ -15,6 +15,9 @@ class ReportController extends Controller
 {
     public function index(Request $request)
     {
+        if (!in_array(auth()->user()->role, ['admin', 'pengelola', 'pengawas'])) {
+            abort(403);
+        }
         $mode = $request->input('mode', 'date');
         $reportType = $request->input('report_type', 'detail');
         $selectedMonth = $request->input('month', Carbon::now()->month);
@@ -79,6 +82,9 @@ class ReportController extends Controller
 
     public function print(Request $request)
     {
+        if (!in_array(auth()->user()->role, ['admin', 'pengelola', 'pengawas'])) {
+            abort(403);
+        }
         $mode = $request->input('mode', 'date');
         $reportType = $request->input('report_type', 'detail');
         $selectedMonth = $request->input('month', Carbon::now()->month);
@@ -129,75 +135,36 @@ class ReportController extends Controller
 
     private function calculateBalanceSheet($date)
     {
-        // ASSETS
+        // === BASE CALCULATIONS ===
         
-        // 1. Receivables (Piutang)
-        // Total Disbursed until Date - Total Principal Paid until Date
-        $totalDisbursed = Loan::where('disbursed_at', '<=', $date . ' 23:59:59')
+        // Initial Capital (Modal Awal)
+        $initialCapital = Capital::where('date', '<=', $date)->sum('amount');
+        
+        // Total Outgoing Loans (Pinjaman Keluar)
+        $outgoingLoans = Loan::where('disbursed_at', '<=', $date . ' 23:59:59')
             ->whereNotNull('disbursed_at')
             ->sum('amount');
-            
-        $totalPrincipalPaid = LoanInstallment::where('status', 'paid')
+        
+        // Paid Principal (Pokok Terbayar)
+        $paidPrincipal = LoanInstallment::where('status', 'paid')
             ->where('paid_at', '<=', $date . ' 23:59:59')
             ->sum('amount_principal');
-
-        $receivables = $totalDisbursed - $totalPrincipalPaid;
-
-        // 2. Real Cash (Kas)
-        // Inflows
-        $capitalIn = Capital::where('date', '<=', $date)->sum('amount');
         
-        $installmentsIn = LoanInstallment::where('status', 'paid')
+        // Total Interest Income (Bunga Masuk)
+        $totalInterestIncome = LoanInstallment::where('status', 'paid')
             ->where('paid_at', '<=', $date . ' 23:59:59')
-            ->sum('total_amount'); // Includes Principal, Interest, Savings
-            
-        // Exclude Mitigated Installments (Virtual Cash) from Inflow
-        $mitigatedAmount = Saving::where('type', 'withdrawal')
-            ->where('created_at', '<=', $date . ' 23:59:59')
-            ->where('description', 'like', 'Mitigasi%')
-            ->sum('amount');
-            
-        $realInstallmentsIn = $installmentsIn - $mitigatedAmount;
-
-        // Direct Savings Deposits (Not from Installments)
-        // Filter out system-generated savings
-        $directSavingsIn = Saving::whereIn('type', ['mandatory', 'voluntary'])
-            ->where('created_at', '<=', $date . ' 23:59:59')
-            ->where('description', 'not like', 'Simpanan wajib dari Pinjaman%')
-            ->where('description', 'not like', 'Kelebihan bayar%')
-            ->where('description', 'not like', 'Bonus pelunasan%')
-            ->sum('amount');
-            
-        $operationalIn = Operational::where('type', 'pemasukan')
+            ->sum('amount_interest');
+        
+        // Operational Expenses from Profit (Beban Operasional dari Laba)
+        $operationalFromProfit = Operational::where('type', 'pengeluaran')
+            ->where('source_type', 'profit')
             ->where('date', '<=', $date)
             ->sum('amount');
-            
-        $profitIn = Profit::where('date', '<=', $date)->sum('amount');
-
-        $totalCashIn = $capitalIn + $realInstallmentsIn + $directSavingsIn + $operationalIn + $profitIn;
-
-        // Outflows
-        $loansOut = $totalDisbursed; // Already calculated
         
-        $withdrawalsOut = Saving::where('type', 'withdrawal')
-            ->where('created_at', '<=', $date . ' 23:59:59')
-            ->where('description', 'not like', 'Mitigasi%') // Exclude mitigation (virtual)
-            ->sum('amount');
-            
-        $operationalOut = Operational::where('type', 'pengeluaran')
-            ->where('date', '<=', $date)
-            ->sum('amount');
-
-        $totalCashOut = $loansOut + $withdrawalsOut + $operationalOut;
+        // Net Interest (Bunga Bersih = Total Bunga - Beban dari Laba)
+        $netInterest = $totalInterestIncome - $operationalFromProfit;
         
-        $cash = $totalCashIn - $totalCashOut;
-        
-        // Total Assets
-        $assets = $cash + $receivables;
-
-
-        // LIABILITIES
-        // Total Savings Balance
+        // Total Savings Balance (Saldo Simpanan)
         $totalSavingsCredit = Saving::whereIn('type', ['mandatory', 'voluntary', 'mitigation'])
             ->where('created_at', '<=', $date . ' 23:59:59')
             ->sum('amount');
@@ -206,33 +173,61 @@ class ReportController extends Controller
             ->where('created_at', '<=', $date . ' 23:59:59')
             ->sum('amount');
             
-        $liabilities = $totalSavingsCredit - $totalSavingsDebit;
-
-
-        // EQUITY
-        $capital = $capitalIn;
+        $savingsBalance = $totalSavingsCredit - $totalSavingsDebit;
         
-        // Retained Earnings (Plug)
-        // Assets = Liabilities + Equity
-        // Equity = Capital + Retained Earnings
-        // Assets = Liabilities + Capital + Retained Earnings
-        // Retained Earnings = Assets - Liabilities - Capital
-        $retainedEarnings = $assets - $liabilities - $capital;
+        // Accounts Receivable (Piutang = Pinjaman Keluar - Pokok Terbayar)
+        $accountsReceivable = $outgoingLoans - $paidPrincipal;
+        
+        
+        // === ASSETS (AKTIVA) ===
+        // Assets = Initial Capital - Outgoing Loans + Paid Principal + Net Interest + Savings + Accounts Receivable
+        // Simplified: Assets = Initial Capital + Net Interest + Savings + (Outgoing Loans - Paid Principal) - Outgoing Loans + Paid Principal
+        //           = Initial Capital + Net Interest + Savings
+        // But with Accounts Receivable: 
+        // Assets = Initial Capital - Outgoing Loans + Paid Principal + Net Interest + Savings + Accounts Receivable
+        $totalAssets = $initialCapital - $outgoingLoans + $paidPrincipal + $netInterest + $savingsBalance + $accountsReceivable;
+        
+        // Cash = Assets - Accounts Receivable (for display purposes)
+        // Cash = Initial Capital - Outgoing Loans + Paid Principal + Net Interest + Savings
+        $cash = $initialCapital - $outgoingLoans + $paidPrincipal + $netInterest + $savingsBalance;
+        
+        
+        // === LIABILITIES (PASIVA) ===
+        // Liabilities = Savings + Initial Capital + Net Interest
+        $totalLiabilities = $savingsBalance + $initialCapital + $netInterest;
+        
+        
+        // === BREAKDOWN FOR DISPLAY ===
+        // For Liabilities display, we show individual components
+        $liabilitySavings = $savingsBalance;
+        $liabilityCapital = $initialCapital;
+        $liabilityNetInterest = $netInterest;
 
         return [
             'assets' => [
                 'cash' => $cash,
-                'receivables' => $receivables,
-                'total' => $assets
+                'receivables' => $accountsReceivable,
+                'total' => $totalAssets
             ],
             'liabilities' => [
-                'savings' => $liabilities,
-                'total' => $liabilities
+                'savings' => $liabilitySavings,
+                'capital' => $liabilityCapital,
+                'net_interest' => $liabilityNetInterest,
+                'total' => $totalLiabilities
             ],
             'equity' => [
-                'capital' => $capital,
-                'retained_earnings' => $retainedEarnings,
-                'total' => $capital + $retainedEarnings
+                'capital' => $liabilityCapital,
+                'retained_earnings' => $liabilityNetInterest,
+                'total' => $liabilityCapital + $liabilityNetInterest
+            ],
+            // Additional data for debugging/display
+            'details' => [
+                'initial_capital' => $initialCapital,
+                'outgoing_loans' => $outgoingLoans,
+                'paid_principal' => $paidPrincipal,
+                'net_interest' => $netInterest,
+                'savings_balance' => $savingsBalance,
+                'accounts_receivable' => $accountsReceivable,
             ]
         ];
     }

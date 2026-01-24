@@ -8,7 +8,7 @@
             <h2 class="text-2xl font-bold text-white">Simpanan & Tabungan</h2>
             <p class="text-slate-400">Kelola simpanan wajib dan sukarela Anda.</p>
         </div>
-        @if(auth()->user()->role !== 'nasabah')
+        @if(!in_array(auth()->user()->role, ['nasabah', 'pengawas']))
             <button @click="$dispatch('open-modal', 'add-transaction')"
                 class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl transition-all duration-200 flex items-center shadow-lg shadow-blue-600/20">
                 <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -51,7 +51,9 @@
                         <th class="px-6 py-4">Jenis</th>
                         <th class="px-6 py-4 text-right">Jumlah (Rp)</th>
                         <th class="px-6 py-4 text-right">Keterangan</th>
+                        @if(auth()->user()->role !== 'pengawas')
                         <th class="px-6 py-4 text-right">Aksi</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-700/50 text-sm">
@@ -84,6 +86,7 @@
                                     <td class="px-6 py-4 text-slate-400 italic text-xs truncate max-w-[200px]">
                                         {{ $save->description ?? '-' }}
                                     </td>
+                                    @if(auth()->user()->role !== 'pengawas')
                                     <td class="px-6 py-4 text-right">
                                         @if(auth()->user()->role === 'admin')
                                             <form action="{{ route('savings.destroy', $save) }}" method="POST" class="inline"
@@ -99,6 +102,7 @@
                                             </form>
                                         @endif
                                     </td>
+                                    @endif
                                 </tr>
                     @endforeach
                 </tbody>

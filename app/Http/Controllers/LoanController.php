@@ -24,16 +24,20 @@ class LoanController extends Controller
         $loans = $query->orderBy('created_at', 'desc')->paginate(10);
         $users = User::where('role', 'nasabah')->get();
         $settings = \App\Models\Setting::all()->pluck('value', 'key');
+        $loanSchemes = \App\Models\LoanScheme::orderBy('duration', 'asc')->get();
 
         $hasActiveLoan = Loan::where('user_id', $user->id)
             ->whereIn('status', ['pending', 'approved', 'active'])
             ->exists();
 
-        return view('loans.index', compact('loans', 'users', 'settings', 'hasActiveLoan'));
+        return view('loans.index', compact('loans', 'users', 'settings', 'loanSchemes', 'hasActiveLoan'));
     }
 
     public function store(Request $request)
     {
+        if (auth()->user()->role === 'pengawas') {
+            return back()->with('error', 'Akses ditolak. Pengawas hanya memiliki hak akses lihat.');
+        }
         // Check if user has any unfinished loan
         $existingLoan = Loan::where('user_id', Auth::id())
             ->whereIn('status', ['pending', 'approved', 'active'])
@@ -50,10 +54,17 @@ class LoanController extends Controller
 
         $validated['user_id'] = Auth::id();
         $validated['status'] = 'pending';
-        // Use global settings for default rates
-        $settings = \App\Models\Setting::all()->pluck('value', 'key');
-        $validated['interest_rate'] = $settings['interest_rate'] ?? 2.00;
-        $validated['savings_rate'] = $settings['savings_rate'] ?? 1.00;
+        
+        // Resolve rates from schemes or fallback to global settings
+        $scheme = \App\Models\LoanScheme::where('duration', $validated['duration'])->first();
+        if ($scheme) {
+            $validated['interest_rate'] = $scheme->interest_rate;
+            $validated['savings_rate'] = $scheme->savings_rate;
+        } else {
+            $settings = \App\Models\Setting::all()->pluck('value', 'key');
+            $validated['interest_rate'] = $settings['interest_rate'] ?? 2.00;
+            $validated['savings_rate'] = $settings['savings_rate'] ?? 1.00;
+        }
 
         Loan::create($validated);
 
@@ -108,16 +119,27 @@ class LoanController extends Controller
             'disbursed_at' => now(),
         ]);
 
-        // Generate installments
+        // Generate installments with rounding correction
         $details = $loan->calculateMonthly();
+        $principalPerInstallment = $details['principal'];
+        $totalPrincipalAllocated = 0;
+        
         for ($i = 1; $i <= $loan->duration; $i++) {
+            // For the last installment, use the remaining principal to avoid rounding errors
+            if ($i === $loan->duration) {
+                $actualPrincipal = $loan->amount - $totalPrincipalAllocated;
+            } else {
+                $actualPrincipal = $principalPerInstallment;
+                $totalPrincipalAllocated += $actualPrincipal;
+            }
+            
             LoanInstallment::create([
                 'loan_id' => $loan->id,
                 'installment_number' => $i,
-                'amount_principal' => $details['principal'],
+                'amount_principal' => $actualPrincipal,
                 'amount_interest' => $details['interest'],
                 'amount_savings' => $details['savings'],
-                'total_amount' => $details['total'],
+                'total_amount' => $actualPrincipal + $details['interest'] + $details['savings'],
                 'due_date' => now()->addMonths($i),
                 'status' => 'unpaid',
             ]);
@@ -138,6 +160,9 @@ class LoanController extends Controller
 
     public function payInstallment(Request $request, LoanInstallment $installment)
     {
+        if (auth()->user()->role === 'pengawas') {
+            return back()->with('error', 'Akses ditolak. Pengawas hanya memiliki hak akses lihat.');
+        }
         if ($installment->status === 'paid') {
             return back()->with('error', 'Angsuran ini sudah dibayar.');
         }

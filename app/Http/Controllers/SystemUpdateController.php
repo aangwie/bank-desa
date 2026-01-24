@@ -10,6 +10,9 @@ class SystemUpdateController extends Controller
 {
     public function index()
     {
+        if (auth()->user()->role !== 'admin') {
+            abort(403);
+        }
         $settings = Setting::whereIn('key', [
             'github_token', 'github_repo_url', 'github_branch'
         ])->pluck('value', 'key');
@@ -33,6 +36,9 @@ class SystemUpdateController extends Controller
 
     public function updateSettings(Request $request)
     {
+        if (auth()->user()->role !== 'admin') {
+            abort(403);
+        }
         $validated = $request->validate([
             'github_repo_url' => 'required|string', // e.g., aangwie/bank-desa
             'github_branch' => 'required|string',
@@ -51,6 +57,9 @@ class SystemUpdateController extends Controller
 
     public function check()
     {
+        if (auth()->user()->role !== 'admin') {
+            abort(403);
+        }
         $settings = Setting::whereIn('key', ['github_token', 'github_repo_url', 'github_branch'])->pluck('value', 'key');
         
         if (empty($settings['github_token']) || empty($settings['github_repo_url'])) {
@@ -113,6 +122,9 @@ class SystemUpdateController extends Controller
 
     public function pull()
     {
+        if (auth()->user()->role !== 'admin') {
+            abort(403);
+        }
         $settings = Setting::whereIn('key', ['github_token', 'github_repo_url', 'github_branch'])->pluck('value', 'key');
 
         if (empty($settings['github_token']) || empty($settings['github_repo_url'])) {
@@ -153,6 +165,9 @@ class SystemUpdateController extends Controller
 
     public function migrate()
     {
+        if (auth()->user()->role !== 'admin') {
+            abort(403);
+        }
         try {
             // Using --force because in production Laravel requires it to run migrations
             \Illuminate\Support\Facades\Artisan::call('migrate', ['--force' => true]);
@@ -192,6 +207,9 @@ class SystemUpdateController extends Controller
 
     public function uploadIcon(Request $request)
     {
+        if (auth()->user()->role !== 'admin') {
+            abort(403);
+        }
         $request->validate([
             'icon' => 'required|file|mimes:jpg,jpeg,png|max:400|dimensions:ratio=1/1',
         ], [
@@ -229,6 +247,9 @@ class SystemUpdateController extends Controller
     }
     public function linkStorage()
     {
+        if (auth()->user()->role !== 'admin') {
+            abort(403);
+        }
         $target = storage_path('app/public');
         $links = [];
         

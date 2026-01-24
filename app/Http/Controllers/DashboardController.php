@@ -20,7 +20,7 @@ class DashboardController extends Controller
         $startDate = $request->get('start_date') ? \Carbon\Carbon::parse($request->get('start_date'))->startOfDay() : now()->startOfYear();
         $endDate = $request->get('end_date') ? \Carbon\Carbon::parse($request->get('end_date'))->endOfDay() : now()->endOfYear();
 
-        if ($user->role === 'admin' || $user->role === 'pengelola') {
+        if ($user->role === 'admin' || $user->role === 'pengelola' || $user->role === 'pengawas') {
             $stats['total_users'] = User::count();
             $stats['total_savings'] = Saving::selectRaw('SUM(CASE WHEN type != "withdrawal" THEN amount ELSE -amount END) as total')->value('total') ?? 0;
             $stats['active_loans'] = Loan::where('status', 'active')->count();
@@ -43,11 +43,20 @@ class DashboardController extends Controller
             
             $stats['net_profit'] -= $stats['total_bonuses'];
 
-            // Modal Stats based on period
-            $stats['total_modal_in'] = \App\Models\Capital::whereBetween('date', [$startDate, $endDate])
-                ->sum('credit');
-            $stats['total_modal_out'] = \App\Models\Capital::whereBetween('date', [$startDate, $endDate])
-                ->sum('debit');
+            // Modal Stats (Overall Balance, not period-filtered for consistency)
+            // Initial Capital = Net non-loan credits/debits
+            $initialCredits = \App\Models\Capital::where('source', 'not like', 'Angsuran Pokok Pinjaman%')->sum('credit');
+            $otherDebits = \App\Models\Capital::where('source', 'not like', 'Pencairan Pinjaman%')->sum('debit');
+            $stats['total_modal_in'] = $initialCredits - $otherDebits;
+            
+            // Outstanding Loans = Disbursements - Repayments
+            $loanDisbursements = \App\Models\Capital::where('source', 'like', 'Pencairan Pinjaman%')->sum('debit');
+            $installmentReturns = \App\Models\Capital::where('source', 'like', 'Angsuran Pokok Pinjaman%')->sum('credit');
+            
+            $stats['total_modal_out'] = $loanDisbursements - $installmentReturns;
+            if ($stats['total_modal_out'] < 0) $stats['total_modal_out'] = 0;
+            
+            // Modal Balance = Current Cash on Hand (Initial - Outstanding)
             $stats['modal_balance'] = $stats['total_modal_in'] - $stats['total_modal_out'];
             
         } else {

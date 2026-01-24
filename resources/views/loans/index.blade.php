@@ -35,9 +35,15 @@
                 <thead>
                     <tr class="bg-slate-800/50 text-xs font-semibold text-slate-400 uppercase tracking-wider">
                         <th class="px-6 py-4">Peminjam</th>
-                        <th class="px-6 py-4">Jumlah (Rp)</th>
+                        <th class="px-6 py-4 text-right">Jumlah</th>
+                        @if(in_array(auth()->user()->role, ['admin', 'pengelola', 'pengawas']))
+                        <th class="px-6 py-4 text-center">Bunga & Simpanan</th>
+                        @endif
                         <th class="px-6 py-4 text-center">Durasi</th>
                         <th class="px-6 py-4">Status</th>
+                        @if(in_array(auth()->user()->role, ['admin', 'pengelola', 'pengawas']))
+                        <th class="px-6 py-4 text-right">Sisa Pinjaman</th>
+                        @endif
                         <th class="px-6 py-4 text-right">Aksi</th>
                     </tr>
                 </thead>
@@ -48,16 +54,36 @@
                                 <p class="text-white font-medium">{{ $loan->user->name }}</p>
                                 <p class="text-[10px] text-slate-500">{{ $loan->created_at->format('d M Y') }}</p>
                             </td>
-                            <td class="px-6 py-4 font-semibold text-slate-200">Rp
-                                {{ number_format($loan->amount, 0, ',', '.') }}</td>
-                            <td class="px-6 py-4 text-center text-slate-400">{{ $loan->duration }} Bln</td>
+                            <td class="px-6 py-4 text-right font-semibold text-slate-200">
+                                <span class="text-[10px] text-slate-500 mr-1">Rp</span>{{ number_format($loan->amount, 0, ',', '.') }}
+                            </td>
+                            @if(in_array(auth()->user()->role, ['admin', 'pengelola', 'pengawas']))
+                            <td class="px-6 py-4 text-center">
+                                <div class="flex flex-col items-center">
+                                    <span class="text-xs text-indigo-400 font-bold">{{ number_format($loan->interest_rate, 1) }}%</span>
+                                    <span class="text-[9px] text-emerald-500 font-bold">{{ number_format($loan->savings_rate, 1) }}%</span>
+                                </div>
+                            </td>
+                            @endif
+                            <td class="px-6 py-4 text-center text-slate-400 font-medium">{{ $loan->duration }} Bln</td>
                             <td class="px-6 py-4">
                                 <span
                                     class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-tight rounded-md
-                                    {{ $loan->status === 'active' ? 'bg-green-600/20 text-green-400' : 'bg-slate-700 text-slate-400' }}">
+                                    {{ $loan->status === 'active' ? 'bg-green-600/20 text-green-400' : ($loan->status === 'paid' ? 'bg-blue-600/20 text-blue-400' : 'bg-slate-700 text-slate-400') }}">
                                     {{ $loan->status === 'pending' ? 'MENUNGGU' : ($loan->status === 'approved' ? 'DISETUJUI' : ($loan->status === 'active' ? 'AKTIF' : ($loan->status === 'paid' ? 'LUNAS' : 'DITOLAK'))) }}
                                 </span>
                             </td>
+                            @if(in_array(auth()->user()->role, ['admin', 'pengelola', 'pengawas']))
+                            <td class="px-6 py-4 text-right font-bold {{ $loan->status === 'active' ? 'text-red-400' : ($loan->status === 'paid' ? 'text-blue-400' : 'text-slate-500') }}">
+                                @if($loan->status === 'active')
+                                    <span class="text-[10px] mr-1 opacity-50 font-normal">Rp</span>{{ number_format($loan->installments->where('status', 'unpaid')->sum('total_amount'), 0, ',', '.') }}
+                                @elseif($loan->status === 'paid')
+                                    LUNAS
+                                @else
+                                    -
+                                @endif
+                            </td>
+                            @endif
                             <td class="px-6 py-4 text-right space-x-1.5 flex justify-end">
                                 <a href="{{ route('loans.show', $loan) }}"
                                     class="p-2 bg-slate-700/50 hover:bg-slate-700 text-slate-300 rounded-lg transition-colors group relative"
@@ -101,16 +127,16 @@
                                                             <label class="block text-xs font-medium text-slate-400 uppercase mb-1">Bunga
                                                                 Pinjaman (%)</label>
                                                             <input type="number" name="interest_rate"
-                                                                value="{{ $settings['interest_rate'] ?? '2.0' }}" step="0.1" required
-                                                                class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2 text-white focus:ring-2 focus:ring-blue-500/50 outline-none">
+                                                                value="{{ $loan->interest_rate }}" step="0.1" required
+                                                                class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2 text-white focus:ring-2 focus:ring-blue-500/50 outline-none" readonly>
                                                         </div>
                                                         <div>
                                                             <label
                                                                 class="block text-xs font-medium text-slate-400 uppercase mb-1">Simpanan
                                                                 Wajib (%)</label>
                                                             <input type="number" name="savings_rate"
-                                                                value="{{ $settings['savings_rate'] ?? '1.0' }}" step="0.1" required
-                                                                class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2 text-white focus:ring-2 focus:ring-blue-500/50 outline-none">
+                                                                value="{{ $loan->savings_rate }}" step="0.1" required
+                                                                class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2 text-white focus:ring-2 focus:ring-blue-500/50 outline-none" readonly>
                                                         </div>
                                                         <div class="pt-2 flex gap-3">
                                                             <button type="button" @click="showApprove = false"
@@ -219,52 +245,69 @@
                 </button>
             </div>
 
-            <form action="{{ route('loans.store') }}" method="POST" class="p-6 space-y-4">
-                @csrf
-                <div>
-                    <label class="block text-sm font-medium text-slate-300 mb-1">Jumlah Pinjaman (Minimal Rp
-                        100.000)</label>
-                    <input type="number" name="amount" required min="100000" step="50000"
-                        class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
-                        placeholder="contoh: 1000000">
-                </div>
+            <div x-data='{ 
+                amount: "", 
+                duration: {{ count($loanSchemes) > 0 ? $loanSchemes[0]->duration : ($settings["loan_duration"] ?? 12) }},
+                schemes: @json($loanSchemes),
+                globalRates: {
+                    interest_rate: {{ $settings["interest_rate"] ?? 2.0 }},
+                    savings_rate: {{ $settings["savings_rate"] ?? 1.0 }}
+                },
+                get currentSettings() {
+                    let matching = this.schemes.find(s => s.duration == this.duration);
+                    return matching || this.globalRates;
+                }
+            }'>
+                <form action="{{ route('loans.store') }}" method="POST" class="p-6 space-y-4">
+                    @csrf
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-1">Jumlah Pinjaman (Minimal Rp 100.000)</label>
+                        <input type="number" name="amount" x-model="amount" required min="100000" step="50000"
+                            class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+                            placeholder="contoh: 1000000">
+                    </div>
 
-                <div>
-                    <label class="block text-sm font-medium text-slate-300 mb-1">Durasi (Bulan)</label>
-                    <select name="duration" required
-                        class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50">
-                        <option value="3">3 Bulan</option>
-                        <option value="6">6 Bulan</option>
-                        <option value="12">12 Bulan (1 Tahun)</option>
-                        <option value="24">24 Bulan (2 Tahun)</option>
-                    </select>
-                </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-1">Durasi (Bulan)</label>
+                        <select name="duration" x-model="duration" required
+                            class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50">
+                            @forelse($loanSchemes as $scheme)
+                                <option value="{{ $scheme->duration }}">{{ $scheme->duration }} Bulan</option>
+                            @empty
+                                <option value="{{ $settings['loan_duration'] ?? 12 }}">{{ $settings['loan_duration'] ?? 12 }} Bulan (Global Default)</option>
+                            @endforelse
+                        </select>
+                    </div>
 
-                <div class="bg-indigo-600/10 border border-indigo-500/20 rounded-xl p-4">
-                    <div class="flex items-start">
-                        <svg class="w-5 h-5 text-indigo-400 mr-2 mt-0.5" fill="none" stroke="currentColor"
-                            viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                        <div class="text-xs text-slate-400 space-y-1">
-                            <p><span class="text-indigo-300 font-semibold">Bunga:</span>
-                                {{ $settings['interest_rate'] ?? '2.0' }}% per bulan</p>
-                            <p><span class="text-indigo-300 font-semibold">Simpanan Wajib:</span>
-                                {{ $settings['savings_rate'] ?? '1.0' }}% per bulan</p>
-                            <p>Total bunga dan simpanan akan ditambahkan ke angsuran bulanan Anda.</p>
+                    <div class="bg-indigo-600/10 border border-indigo-500/20 rounded-xl p-4 transition-all" :class="currentSettings === globalRates ? 'border-indigo-500/20' : 'border-emerald-500/20 bg-emerald-500/5'">
+                        <div class="flex items-start">
+                            <svg class="w-5 h-5 text-indigo-400 mr-2 mt-0.5" :class="currentSettings === globalRates ? 'text-indigo-400' : 'text-emerald-400'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <div class="text-xs text-slate-400 space-y-1">
+                                <p>
+                                    <span class="font-semibold uppercase tracking-wider text-[10px]" :class="currentSettings === globalRates ? 'text-indigo-300' : 'text-emerald-400'">Bunga:</span>
+                                    <span class="text-white font-bold" x-text="currentSettings.interest_rate + '%'"></span>
+                                    <span class="text-[10px] ml-1">/ bulan</span>
+                                </p>
+                                <p>
+                                    <span class="font-semibold uppercase tracking-wider text-[10px]" :class="currentSettings === globalRates ? 'text-indigo-300' : 'text-emerald-400'">S. Wajib:</span>
+                                    <span class="text-white font-bold" x-text="currentSettings.savings_rate + '%'"></span>
+                                    <span class="text-[10px] ml-1">/ bulan</span>
+                                </p>
+                                <p class="text-[10px] mt-2 italic" x-show="currentSettings !== globalRates">Menggunakan skema kustom untuk durasi <span x-text="duration"></span> bulan.</p>
+                            </div>
                         </div>
                     </div>
-                </div>
 
-                <div class="pt-4 flex justify-end gap-3">
-                    <button type="button" @click="showModal = false"
-                        class="px-6 py-2.5 text-slate-400 hover:text-white transition-colors">Batal</button>
-                    <button type="submit"
-                        class="px-8 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl transition-all shadow-lg shadow-indigo-600/20">Kirim
-                        Pengajuan</button>
-                </div>
-            </form>
+                    <div class="pt-4 flex justify-end gap-3">
+                        <button type="button" @click="showModal = false"
+                            class="px-6 py-2.5 text-slate-400 hover:text-white transition-colors">Batal</button>
+                        <button type="submit"
+                            class="px-8 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl transition-all shadow-lg shadow-indigo-600/20">Kirim Pengajuan</button>
+                    </div>
+                </form>
+            </div>
         </div>
     </div>
 @endsection

@@ -10,7 +10,7 @@
         <p class="text-slate-400">Selamat datang kembali di dashboard {{ auth()->user()->role }}.</p>
     </div>
     
-    @if(auth()->user()->role === 'admin' || auth()->user()->role === 'pengelola')
+    @if(auth()->user()->role === 'admin' || auth()->user()->role === 'pengelola' || auth()->user()->role === 'pengawas')
     <form action="{{ route('dashboard') }}" method="GET" class="flex items-center gap-2 bg-[#1e293b] p-2 rounded-2xl border border-slate-700/50">
         <div class="flex items-center gap-2 px-2">
             <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Periode:</span>
@@ -29,7 +29,7 @@
 
 <!-- Quick Stats -->
 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-    @if(auth()->user()->role === 'admin' || auth()->user()->role === 'pengelola')
+    @if(auth()->user()->role === 'admin' || auth()->user()->role === 'pengelola' || auth()->user()->role === 'pengawas')
         <div class="bg-[#1e293b] rounded-3xl border border-slate-700/50 p-6 shadow-xl">
             <p class="text-slate-400 text-xs uppercase tracking-wider mb-1">Total Anggota</p>
             <h3 class="text-2xl font-bold text-white">{{ $stats['total_users'] }}</h3>
@@ -65,7 +65,7 @@
     @endif
 </div>
 
-@if(auth()->user()->role === 'admin' || auth()->user()->role === 'pengelola')
+@if(auth()->user()->role === 'admin' || auth()->user()->role === 'pengelola' || auth()->user()->role === 'pengawas')
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
     <!-- Profit Report -->
     <div class="p-6 bg-gradient-to-br from-indigo-900/40 to-slate-900/60 rounded-3xl border border-indigo-500/20 shadow-2xl">

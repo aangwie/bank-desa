@@ -53,6 +53,7 @@
             <h1 class="text-2xl font-bold text-white">Manajemen Laba</h1>
             <p class="text-slate-400">Kelola data laba yang diperoleh.</p>
         </div>
+        @if(auth()->user()->role !== 'pengawas')
         <button @click="openModal('create')" 
             class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors flex items-center gap-2">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -60,6 +61,7 @@
             </svg>
             Tambah Laba
         </button>
+        @endif
     </div>
 
     <!-- Balance Summary -->
@@ -92,7 +94,9 @@
                         <th class="px-6 py-4">Sumber</th>
                         <th class="px-6 py-4">Keterangan</th>
                         <th class="px-6 py-4 text-right">Jumlah</th>
+                        @if(auth()->user()->role !== 'pengawas')
                         <th class="px-6 py-4 text-center">Aksi</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-700">
@@ -104,6 +108,7 @@
                             <td class="px-6 py-4 text-right font-medium {{ $profit->amount < 0 ? 'text-red-400' : 'text-green-400' }}">
                                 Rp {{ number_format($profit->amount, 0, ',', '.') }}
                             </td>
+                            @if(auth()->user()->role !== 'pengawas')
                             <td class="px-6 py-4 text-center">
                                 <div class="flex justify-center gap-2">
                                     <button @click="openModal('edit', {{ $profit }})" 
@@ -124,6 +129,7 @@
                                     </form>
                                 </div>
                             </td>
+                            @endif
                         </tr>
                     @empty
                         <tr>

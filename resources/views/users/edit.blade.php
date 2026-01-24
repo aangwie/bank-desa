@@ -56,6 +56,7 @@
                         class="w-full bg-slate-800/50 border border-slate-700/50 rounded-xl px-4 py-3 text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all @error('role') border-red-500 @enderror">
                     <option value="nasabah" {{ old('role', $user->role) === 'nasabah' ? 'selected' : '' }}>Nasabah</option>
                     <option value="pengelola" {{ old('role', $user->role) === 'pengelola' ? 'selected' : '' }}>Pengelola</option>
+                    <option value="pengawas" {{ old('role', $user->role) === 'pengawas' ? 'selected' : '' }}>Pengawas</option>
                     <option value="admin" {{ old('role', $user->role) === 'admin' ? 'selected' : '' }}>Administrator</option>
                 </select>
                 @error('role') <p class="text-xs text-red-400 mt-1">{{ $message }}</p> @enderror
