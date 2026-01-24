@@ -88,6 +88,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('installments/{installment}/mitigate', [LoanController::class, 'mitigate'])->name('installments.mitigate');
     Route::post('loans/{loan}/withdraw-mandatory', [LoanController::class, 'withdrawMandatory'])->name('loans.withdraw-mandatory');
     Route::post('loans/{loan}/cancel', [LoanController::class, 'cancel'])->name('loans.cancel');
+    Route::get('loans-export', [LoanController::class, 'exportActiveLoans'])->name('loans.export');
 
     Route::get('withdrawals', [WithdrawalController::class, 'index'])->name('withdrawals.index');
     Route::post('withdrawals', [WithdrawalController::class, 'store'])->name('withdrawals.store');

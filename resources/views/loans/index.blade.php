@@ -28,6 +28,35 @@
         @endif
     </div>
 
+    @if(in_array(auth()->user()->role, ['admin', 'pengelola', 'pengawas']))
+    <!-- Total Piutang Card -->
+    <div class="mb-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-gradient-to-br from-red-500/20 to-orange-500/20 border border-red-500/30 rounded-2xl p-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-red-300 uppercase tracking-wider">Total Piutang Aktif</p>
+                    <p class="text-3xl font-bold text-white mt-2">Rp {{ number_format($totalPiutang ?? 0, 0, ',', '.') }}</p>
+                    <p class="text-xs text-slate-400 mt-1">Sisa angsuran yang belum dibayar</p>
+                </div>
+                <div class="p-4 bg-red-500/20 rounded-xl">
+                    <svg class="w-8 h-8 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+                    </svg>
+                </div>
+            </div>
+        </div>
+        <div class="bg-slate-800/50 border border-slate-700/50 rounded-2xl p-6 flex items-center justify-center">
+            <a href="{{ route('loans.export') }}" 
+               class="flex items-center gap-3 px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl transition-all shadow-lg shadow-emerald-600/20">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                Download Detail Piutang Aktif (Excel)
+            </a>
+        </div>
+    </div>
+    @endif
+
     <!-- Loans Table -->
     <div class="bg-[#1e293b] rounded-3xl border border-slate-700/50 overflow-hidden shadow-xl p-6">
         <div class="overflow-x-auto">

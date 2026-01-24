@@ -30,7 +30,15 @@ class LoanController extends Controller
             ->whereIn('status', ['pending', 'approved', 'active'])
             ->exists();
 
-        return view('loans.index', compact('loans', 'users', 'settings', 'loanSchemes', 'hasActiveLoan'));
+        // Calculate Total Piutang (total remaining unpaid installments for active loans)
+        $totalPiutang = 0;
+        if (in_array($user->role, ['admin', 'pengelola', 'pengawas'])) {
+            $totalPiutang = LoanInstallment::whereHas('loan', function($q) {
+                $q->where('status', 'active');
+            })->where('status', 'unpaid')->sum('total_amount');
+        }
+
+        return view('loans.index', compact('loans', 'users', 'settings', 'loanSchemes', 'hasActiveLoan', 'totalPiutang'));
     }
 
     public function store(Request $request)
@@ -423,5 +431,85 @@ class LoanController extends Controller
         $loan->delete();
         
         return redirect()->route('loans.index')->with('success', 'Pengajuan pinjaman berhasil dibatalkan.');
+    }
+
+    public function exportActiveLoans()
+    {
+        if (!in_array(auth()->user()->role, ['admin', 'pengelola', 'pengawas'])) {
+            abort(403);
+        }
+
+        $loans = Loan::with(['user', 'installments'])
+            ->where('status', 'active')
+            ->get();
+
+        // Create new Spreadsheet
+        $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Piutang Nasabah');
+
+        // Header row
+        $headers = ['NIK', 'Nama Nasabah', 'Total Pinjaman', 'Sudah Dibayar', 'Durasi (Bulan)', 'Sisa Piutang'];
+        $sheet->fromArray($headers, null, 'A1');
+
+        // Style header row
+        $headerStyle = [
+            'font' => ['bold' => true],
+            'fill' => [
+                'fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID,
+                'startColor' => ['argb' => 'FFE0E0E0']
+            ],
+            'alignment' => ['horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER]
+        ];
+        $sheet->getStyle('A1:F1')->applyFromArray($headerStyle);
+
+        // Data rows
+        $row = 2;
+        foreach ($loans as $loan) {
+            $totalPaid = $loan->installments->where('status', 'paid')->sum('total_amount');
+            $remaining = $loan->installments->where('status', 'unpaid')->sum('total_amount');
+            
+            $sheet->setCellValue('A' . $row, $loan->user->nik ?? '-');
+            $sheet->setCellValue('B' . $row, $loan->user->name);
+            $sheet->setCellValue('C' . $row, $loan->amount);
+            $sheet->setCellValue('D' . $row, $totalPaid);
+            $sheet->setCellValue('E' . $row, $loan->duration);
+            $sheet->setCellValue('F' . $row, $remaining);
+            $row++;
+        }
+
+        // Apply borders to all data cells
+        $lastRow = $row - 1;
+        if ($lastRow >= 1) {
+            $borderStyle = [
+                'borders' => [
+                    'allBorders' => [
+                        'borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN,
+                        'color' => ['argb' => 'FF000000']
+                    ]
+                ]
+            ];
+            $sheet->getStyle('A1:F' . $lastRow)->applyFromArray($borderStyle);
+        }
+
+        // Auto-size columns
+        foreach (range('A', 'F') as $col) {
+            $sheet->getColumnDimension($col)->setAutoSize(true);
+        }
+
+        // Format currency columns
+        $sheet->getStyle('C2:D' . $lastRow)->getNumberFormat()->setFormatCode('#,##0');
+        $sheet->getStyle('F2:F' . $lastRow)->getNumberFormat()->setFormatCode('#,##0');
+
+        // Generate file
+        $filename = 'piutang_aktif_' . date('Y-m-d') . '.xlsx';
+        
+        $writer = new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet);
+        
+        return response()->streamDownload(function() use ($writer) {
+            $writer->save('php://output');
+        }, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
     }
 }
