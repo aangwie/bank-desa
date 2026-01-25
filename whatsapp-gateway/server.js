@@ -15,7 +15,10 @@ const io = new Server(httpServer, {
     cors: {
         origin: "*",
         methods: ["GET", "POST"]
-    }
+    },
+    pingTimeout: 60000,   // Increase timeout for flaky environments
+    pingInterval: 25000,
+    allowEIO3: true       // Compatibility
 });
 
 app.use(cors());
