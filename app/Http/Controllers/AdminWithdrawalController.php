@@ -6,6 +6,7 @@ use App\Models\Saving;
 use App\Models\WithdrawalRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use App\Services\WhatsAppService;
 
 class AdminWithdrawalController extends Controller
 {
@@ -62,6 +63,9 @@ class AdminWithdrawalController extends Controller
             'admin_note' => $validated['admin_note'],
         ]);
 
+        // WhatsApp Notification to Customer
+        app(WhatsAppService::class)->notifyWithdrawalApproved($withdrawalRequest->user, $approvedAmount);
+
         return back()->with('success', 'Pengajuan pencarian telah disetujui.');
     }
 
@@ -80,8 +84,12 @@ class AdminWithdrawalController extends Controller
             'admin_note' => $request->input('admin_note'),
         ]);
 
+        // WhatsApp Notification to Customer
+        app(WhatsAppService::class)->notifyWithdrawalRejected($withdrawalRequest->user, $withdrawalRequest->amount, $request->input('admin_note'));
+
         return back()->with('success', 'Pengajuan pencarian telah ditolak.');
     }
+
 
     public function revoke(WithdrawalRequest $withdrawalRequest)
     {
@@ -105,6 +113,9 @@ class AdminWithdrawalController extends Controller
             'status' => 'cancelled',
             'admin_note' => $withdrawalRequest->admin_note . "\n[Dibatalkan oleh Admin pada " . now()->format('d/m/Y H:i') . "]",
         ]);
+
+        // WhatsApp Notification to Customer
+        app(WhatsAppService::class)->notifyWithdrawalCancelled($withdrawalRequest->user, $withdrawalRequest->amount_approved);
 
         return back()->with('success', 'Persetujuan pencairan telah dibatalkan dan saldo dikembalikan ke tabungan.');
     }

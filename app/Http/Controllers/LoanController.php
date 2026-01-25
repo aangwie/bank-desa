@@ -9,6 +9,7 @@ use App\Models\Saving;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
+use App\Services\WhatsAppService;
 
 class LoanController extends Controller
 {
@@ -74,7 +75,10 @@ class LoanController extends Controller
             $validated['savings_rate'] = $settings['savings_rate'] ?? 1.00;
         }
 
-        Loan::create($validated);
+        $loan = Loan::create($validated);
+
+        // WhatsApp Notification to Admin
+        app(WhatsAppService::class)->notifyLoanApplication(auth()->user(), $loan->amount, $loan->duration);
 
         return redirect()->route('loans.index')->with('success', 'Pengajuan pinjaman berhasil dikirim.');
     }
@@ -109,7 +113,30 @@ class LoanController extends Controller
             'savings_rate' => $validated['savings_rate'],
         ]);
 
+        // WhatsApp Notification to Customer
+        app(WhatsAppService::class)->notifyLoanApproved($loan->user, $loan->id, $loan->amount);
+
         return back()->with('success', 'Pinjaman telah disetujui. Suku bunga dan simpanan wajib telah ditetapkan.');
+    }
+
+    public function reject(Request $request, Loan $loan)
+    {
+        if (!in_array(auth()->user()->role, ['admin', 'pengelola'])) {
+            abort(403);
+        }
+
+        if ($loan->status !== 'pending') {
+            return back()->with('error', 'Hanya pengajuan berstatus pending yang dapat ditolak.');
+        }
+
+        $loan->update([
+            'status' => 'rejected'
+        ]);
+
+        // WhatsApp Notification to Customer
+        app(WhatsAppService::class)->notifyLoanRejected($loan->user, $loan->amount, $request->input('reason'));
+
+        return back()->with('success', 'Pengajuan pinjaman telah ditolak.');
     }
 
     public function disburse(Loan $loan)
@@ -162,6 +189,9 @@ class LoanController extends Controller
             'date' => now(),
             'description' => 'Pencairan pinjaman untuk ' . $loan->user->name,
         ]);
+
+        // WhatsApp Notification to Customer
+        app(WhatsAppService::class)->notifyLoanDisbursed($loan->user, $loan->id, $loan->amount);
 
         return back()->with('success', 'Pinjaman telah dicairkan dan jadwal angsuran telah dibuat.');
     }
@@ -243,6 +273,9 @@ class LoanController extends Controller
             ]);
         }
 
+        // WhatsApp Notification to Customer
+        app(WhatsAppService::class)->notifyInstallmentPaid($installment->loan->user, $installment->loan_id, $installment->installment_number, $installment->total_amount);
+
         $message = 'Angsuran berhasil dibayar.';
         if ($excess > 0) {
             $message .= ' Kelebihan Rp ' . number_format($excess, 0, ',', '.') . ' dikreditkan ke tabungan sukarela.';
@@ -312,6 +345,9 @@ class LoanController extends Controller
         if ($loan->status === 'paid') {
             $loan->update(['status' => 'active']);
         }
+
+        // WhatsApp Notification to Customer
+        app(WhatsAppService::class)->notifyInstallmentCancelled($installment->loan->user, $installment->loan_id, $installment->installment_number, $installment->total_amount);
 
         return back()->with('success', 'Pembayaran angsuran berhasil dibatalkan.');
     }

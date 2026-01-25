@@ -176,6 +176,43 @@
                                                     </form>
                                                 </div>
                                             </div>
+
+                                            <!-- Rejection Modal -->
+                                            <div x-data="{ showReject: false }">
+                                                <button @click="showReject = true"
+                                                    class="p-2 bg-red-600/20 hover:bg-red-600 text-red-400 hover:text-white rounded-lg transition-all border border-red-500/30 group relative ml-1.5"
+                                                    title="Tolak Pengajuan">
+                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                                    </svg>
+                                                </button>
+
+                                                <div x-show="showReject" x-cloak
+                                                    class="fixed inset-0 z-[60] flex items-center justify-center p-4">
+                                                    <div class="fixed inset-0 bg-black/60 backdrop-blur-sm" @click="showReject = false">
+                                                    </div>
+                                                    <div class="relative bg-[#1e293b] rounded-3xl border border-slate-700/50 w-full max-w-sm shadow-2xl overflow-hidden text-left">
+                                                        <div class="p-6 border-b border-slate-700/50">
+                                                            <h3 class="text-lg font-semibold text-white">Tolak Pengajuan</h3>
+                                                        </div>
+                                                        <form action="{{ route('loans.reject', $loan) }}" method="POST" class="p-6 space-y-4">
+                                                            @csrf
+                                                            <div>
+                                                                <label class="block text-xs font-medium text-slate-400 uppercase mb-1">Alasan Penolakan (Opsional)</label>
+                                                                <textarea name="reason" rows="3"
+                                                                    class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2 text-white focus:ring-2 focus:ring-red-500/50 outline-none"
+                                                                    placeholder="Masukkan alasan..."></textarea>
+                                                            </div>
+                                                            <div class="pt-2 flex gap-3">
+                                                                <button type="button" @click="showReject = false"
+                                                                    class="flex-1 px-4 py-2 text-slate-400 hover:text-white transition-colors text-sm">Batal</button>
+                                                                <button type="submit"
+                                                                    class="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-xl transition-all shadow-lg shadow-red-600/20 text-sm">Tolak</button>
+                                                            </div>
+                                                        </form>
+                                                    </div>
+                                                </div>
+                                            </div>
                                         </div>
                                     @elseif($loan->status === 'approved')
                                         <form action="{{ route('loans.disburse', $loan) }}" method="POST" class="inline">

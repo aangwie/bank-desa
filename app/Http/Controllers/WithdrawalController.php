@@ -7,6 +7,7 @@ use App\Models\Saving;
 use App\Models\WithdrawalRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use App\Services\WhatsAppService;
 
 class WithdrawalController extends Controller
 {
@@ -116,12 +117,15 @@ class WithdrawalController extends Controller
             return back()->with('error', 'Jumlah yang diajukan melebihi saldo tabungan & bonus yang tersedia (Maks: Rp ' . number_format($claimable, 0, ',', '.') . ').');
         }
 
-        WithdrawalRequest::create([
+        $withdrawal = WithdrawalRequest::create([
             'user_id' => $user->id,
             'loan_id' => $loan->id,
             'amount' => $requestedAmount,
             'status' => 'pending',
         ]);
+
+        // WhatsApp Notification to Admin
+        app(WhatsAppService::class)->notifyWithdrawalRequest($user, $requestedAmount, $loan->id);
 
         return back()->with('success', 'Pengajuan pencairan tabungan & bonus berhasil dikirim. Menunggu persetujuan admin.');
     }

@@ -138,6 +138,9 @@ Route::middleware(['auth'])->group(function () {
         Route::get('whatsapp', [\App\Http\Controllers\SystemSettingController::class, 'whatsapp'])->name('whatsapp.index');
         Route::post('whatsapp', [\App\Http\Controllers\SystemSettingController::class, 'updateWhatsapp'])->name('whatsapp.update');
         Route::post('whatsapp/test', [\App\Http\Controllers\SystemSettingController::class, 'testWhatsapp'])->name('whatsapp.test');
+        Route::get('whatsapp/status', [\App\Http\Controllers\SystemSettingController::class, 'whatsappStatus'])->name('whatsapp.status');
+
+        Route::post('loans/{loan}/reject', [LoanController::class, 'reject'])->name('loans.reject');
 
         // GitHub Updates
         Route::get('updates', [\App\Http\Controllers\SystemUpdateController::class, 'index'])->name('updates.index');

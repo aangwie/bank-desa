@@ -47,7 +47,7 @@ class SystemSettingController extends Controller
             abort(403);
         }
         $settings = Setting::whereIn('key', [
-            'wa_api_url', 'wa_api_key', 'wa_sender_number'
+            'wa_gateway_url', 'wa_gateway_env'
         ])->pluck('value', 'key');
 
         return view('admin.system.whatsapp', compact('settings'));
@@ -59,17 +59,17 @@ class SystemSettingController extends Controller
             abort(403);
         }
         $validated = $request->validate([
-            'wa_api_url' => 'required|url',
-            'wa_api_key' => 'required|string',
-            'wa_sender_number' => 'required|string',
+            'wa_gateway_url' => 'required|url',
+            'wa_gateway_env' => 'required|in:localhost,production',
         ]);
 
         foreach ($validated as $key => $value) {
             Setting::updateOrCreate(['key' => $key], ['value' => $value]);
         }
 
-        return back()->with('success', 'Konfigurasi WhatsApp berhasil disimpan.');
+        return back()->with('success', 'Konfigurasi WhatsApp Gateway berhasil disimpan.');
     }
+
     public function testEmail(Request $request)
     {
         if (auth()->user()->role !== 'admin') {
@@ -108,6 +108,51 @@ class SystemSettingController extends Controller
         }
     }
 
+    public function whatsappStatus()
+    {
+        if (auth()->user()->role !== 'admin') {
+            abort(403);
+        }
+
+        $gatewayUrl = Setting::where('key', 'wa_gateway_url')->value('value');
+
+        if (empty($gatewayUrl)) {
+            return response()->json([
+                'server_online' => false,
+                'status' => 'not_configured',
+                'number' => null,
+                'message' => 'Gateway URL belum dikonfigurasi'
+            ]);
+        }
+
+        try {
+            $response = \Illuminate\Support\Facades\Http::timeout(5)->get($gatewayUrl . '/status');
+
+            if ($response->successful()) {
+                $data = $response->json();
+                return response()->json([
+                    'server_online' => true,
+                    'status' => $data['status'] ?? 'unknown',
+                    'number' => $data['number'] ?? null,
+                    'hasQR' => $data['hasQR'] ?? false
+                ]);
+            }
+        } catch (\Exception $e) {
+            return response()->json([
+                'server_online' => false,
+                'status' => 'offline',
+                'number' => null,
+                'message' => 'Server tidak dapat dihubungi'
+            ]);
+        }
+
+        return response()->json([
+            'server_online' => false,
+            'status' => 'error',
+            'number' => null
+        ]);
+    }
+
     public function testWhatsapp(Request $request)
     {
         if (auth()->user()->role !== 'admin') {
@@ -118,30 +163,28 @@ class SystemSettingController extends Controller
             'test_message' => 'required|string',
         ]);
 
-        $settings = Setting::whereIn('key', [
-            'wa_api_url', 'wa_api_key', 'wa_sender_number'
-        ])->pluck('value', 'key');
+        $gatewayUrl = Setting::where('key', 'wa_gateway_url')->value('value');
 
-        if(empty($settings['wa_api_url']) || empty($settings['wa_api_key'])) {
-            return back()->with('error', 'Konfigurasi WhatsApp belum lengkap.');
+        if (empty($gatewayUrl)) {
+            return back()->with('error', 'Konfigurasi WhatsApp Gateway belum lengkap.');
         }
 
         try {
-            // Updated payload based on user documentation
-            $response = \Illuminate\Support\Facades\Http::post($settings['wa_api_url'], [
-                'api_key' => $settings['wa_api_key'],
-                'nomor_pengirim' => $settings['wa_sender_number'],
-                'nomor_penerima' => $request->test_number,
-                'pesan' => $request->test_message,
+            $response = \Illuminate\Support\Facades\Http::timeout(10)->post($gatewayUrl . '/send', [
+                'number' => $request->test_number,
+                'message' => $request->test_message,
             ]);
 
-            if ($response->successful()) {
-                return back()->with('success', 'Pesan WhatsApp berhasil dikirim (Status: ' . $response->status() . '). Response: ' . $response->body());
+            $data = $response->json();
+
+            if ($response->successful() && ($data['success'] ?? false)) {
+                return back()->with('success', 'Pesan WhatsApp berhasil dikirim ke ' . ($data['to'] ?? $request->test_number));
             } else {
-                return back()->with('error', 'Gagal mengirim pesan. Response: ' . $response->body());
+                return back()->with('error', 'Gagal mengirim pesan: ' . ($data['error'] ?? 'Unknown error'));
             }
         } catch (\Exception $e) {
-            return back()->with('error', 'Gagal menghubungi server WhatsApp: ' . $e->getMessage());
+            return back()->with('error', 'Gagal menghubungi server WhatsApp Gateway: ' . $e->getMessage());
         }
     }
 }
+
