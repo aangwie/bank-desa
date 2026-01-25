@@ -22,7 +22,7 @@ app.use(cors());
 app.use(express.json());
 
 const PORT = process.env.PORT || 3989;
-const AUTH_DIR = path.join(__dirname, 'auth_info');
+const AUTH_DIR = path.resolve(__dirname, 'auth_info');
 
 // State variables
 let sock = null;
@@ -78,12 +78,12 @@ async function connectToWhatsApp() {
             if (connection === 'close') {
                 const shouldReconnect = lastDisconnect?.error?.output?.statusCode !== DisconnectReason.loggedOut;
                 console.log('Connection closed. Reconnect:', shouldReconnect);
-                
+
                 connectionStatus = 'disconnected';
                 connectedNumber = null;
                 currentQR = null;
                 isConnecting = false;
-                
+
                 io.emit('status', { status: connectionStatus, number: null });
 
                 if (shouldReconnect) {
@@ -227,17 +227,17 @@ app.post('/send', async (req, res) => {
     try {
         // Format number - remove any non-digit characters and add @s.whatsapp.net
         let formattedNumber = number.replace(/\D/g, '');
-        
+
         // Handle Indonesian numbers starting with 0
         if (formattedNumber.startsWith('0')) {
             formattedNumber = '62' + formattedNumber.substring(1);
         }
-        
+
         // Add WhatsApp suffix
         const jid = formattedNumber + '@s.whatsapp.net';
 
         await sock.sendMessage(jid, { text: message });
-        
+
         console.log(`Message sent to ${formattedNumber}`);
         res.json({ success: true, message: 'Message sent successfully', to: formattedNumber });
     } catch (error) {
