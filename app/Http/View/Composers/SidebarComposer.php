@@ -6,6 +6,7 @@ use Illuminate\View\View;
 use App\Models\WithdrawalRequest;
 use App\Models\User;
 use App\Models\Loan;
+use App\Models\Setting;
 use Illuminate\Support\Facades\Auth;
 
 class SidebarComposer
@@ -35,9 +36,10 @@ class SidebarComposer
             $view->with('pendingMembers', $pendingMembers);
             $view->with('pendingLoans', $pendingLoans);
         } else {
-             $view->with('pendingWithdrawals', 0);
-             $view->with('pendingMembers', 0);
              $view->with('pendingLoans', 0);
         }
+
+        $appName = Setting::where('key', 'app_name')->value('value') ?? 'LKD System';
+        $view->with('appName', $appName);
     }
 }

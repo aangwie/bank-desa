@@ -131,6 +131,9 @@ Route::middleware(['auth'])->group(function () {
         Route::post('restore', [\App\Http\Controllers\BackupController::class, 'restore'])->name('backup.restore');
         Route::post('backup/reset', [\App\Http\Controllers\BackupController::class, 'reset'])->name('backup.reset');
 
+        Route::get('general', [\App\Http\Controllers\SystemSettingController::class, 'general'])->name('general.index');
+        Route::post('general', [\App\Http\Controllers\SystemSettingController::class, 'updateGeneral'])->name('general.update');
+
         Route::get('smtp', [\App\Http\Controllers\SystemSettingController::class, 'smtp'])->name('smtp.index');
         Route::post('smtp', [\App\Http\Controllers\SystemSettingController::class, 'updateSmtp'])->name('smtp.update');
         Route::post('smtp/test', [\App\Http\Controllers\SystemSettingController::class, 'testEmail'])->name('smtp.test');

@@ -186,5 +186,46 @@ class SystemSettingController extends Controller
             return back()->with('error', 'Gagal menghubungi server WhatsApp Gateway: ' . $e->getMessage());
         }
     }
+
+    public function general()
+    {
+        if (auth()->user()->role !== 'admin') {
+            abort(403);
+        }
+        
+        $settings = Setting::whereIn('key', [
+            'app_name', 'app_logo', 'app_theme', 'office_address', 'office_mail', 'contact_support'
+        ])->pluck('value', 'key');
+        
+        return view('admin.system.general', compact('settings'));
+    }
+
+    public function updateGeneral(Request $request)
+    {
+        if (auth()->user()->role !== 'admin') {
+            abort(403);
+        }
+        
+        $validated = $request->validate([
+            'app_name' => 'required|string|max:50',
+            'app_theme' => 'required|string|in:default,purple,tosca',
+            'app_logo' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:2048',
+            'office_address' => 'nullable|string',
+            'office_mail' => 'nullable|email',
+            'contact_support' => 'nullable|string',
+        ]);
+
+        if ($request->hasFile('app_logo')) {
+            $image = $request->file('app_logo');
+            $base64 = 'data:' . $image->getMimeType() . ';base64,' . base64_encode(file_get_contents($image));
+            Setting::updateOrCreate(['key' => 'app_logo'], ['value' => $base64]);
+        }
+
+        foreach ($request->only(['app_name', 'app_theme', 'office_address', 'office_mail', 'contact_support']) as $key => $value) {
+            Setting::updateOrCreate(['key' => $key], ['value' => $value ?? '']);
+        }
+
+        return back()->with('success', 'Pengaturan umum berhasil diperbarui.');
+    }
 }
 

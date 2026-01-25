@@ -20,7 +20,7 @@
             <input type="date" name="end_date" value="{{ $endDate->format('Y-m-d') }}"
                    class="bg-transparent border-none text-xs text-slate-200 focus:ring-0 p-0">
         </div>
-        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white p-2 rounded-xl transition-all">
+        <button type="submit" class="bg-theme-primary hover:bg-theme-primary-hover text-white p-2 rounded-xl transition-all">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
         </button>
     </form>
@@ -34,9 +34,9 @@
             <p class="text-slate-400 text-xs uppercase tracking-wider mb-1">Total Anggota</p>
             <h3 class="text-2xl font-bold text-white">{{ $stats['total_users'] }}</h3>
         </div>
-        <div class="bg-[#1e293b] rounded-3xl border border-slate-700/50 p-6 shadow-xl">
+        <div class="bg-[#1e293b] rounded-3xl border border-slate-700/50 p-6 shadow-xl text-theme-primary/10">
             <p class="text-slate-400 text-xs uppercase tracking-wider mb-1">Total Simpanan</p>
-            <h3 class="text-2xl font-bold text-blue-400 font-mono text-lg">Rp {{ number_format($stats['total_savings'], 0, ',', '.') }}</h3>
+            <h3 class="text-2xl font-bold text-theme-primary font-mono text-lg">Rp {{ number_format($stats['total_savings'], 0, ',', '.') }}</h3>
         </div>
         <div class="bg-[#1e293b] rounded-3xl border border-slate-700/50 p-6 shadow-xl">
             <p class="text-slate-400 text-xs uppercase tracking-wider mb-1">Pinjaman Aktif</p>
@@ -49,12 +49,12 @@
     @else
         <div class="bg-[#1e293b] rounded-3xl border border-slate-700/50 p-6 shadow-xl lg:col-span-2">
             <p class="text-slate-400 text-xs uppercase tracking-wider mb-1">Total Simpanan Saya</p>
-            <h3 class="text-3xl font-bold text-blue-400">Rp {{ number_format($stats['my_savings'], 0, ',', '.') }}</h3>
+            <h3 class="text-3xl font-bold text-theme-primary">Rp {{ number_format($stats['my_savings'], 0, ',', '.') }}</h3>
         </div>
         <div class="bg-[#1e293b] rounded-3xl border border-slate-700/50 p-6 shadow-xl lg:col-span-2">
             <p class="text-slate-400 text-xs uppercase tracking-wider mb-1">Saldo Pinjaman Aktif</p>
             @if($stats['my_active_loan'])
-                <h3 class="text-3xl font-bold text-indigo-400">
+                <h3 class="text-3xl font-bold text-theme-primary">
                     Rp {{ number_format($stats['my_active_loan']->installments->where('status', 'unpaid')->sum('total_amount'), 0, ',', '.') }}
                 </h3>
                 <p class="text-xs text-slate-500 mt-1">{{ $stats['my_active_loan']->installments->where('status', 'unpaid')->count() }} angsuran tersisa</p>
@@ -68,13 +68,13 @@
 @if(auth()->user()->role === 'admin' || auth()->user()->role === 'pengelola' || auth()->user()->role === 'pengawas')
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
     <!-- Profit Report -->
-    <div class="p-6 bg-gradient-to-br from-indigo-900/40 to-slate-900/60 rounded-3xl border border-indigo-500/20 shadow-2xl">
+    <div class="p-6 from-theme-primary/20 to-slate-900/60 bg-gradient-to-br rounded-3xl border border-theme-primary/20 shadow-2xl">
         <div class="flex items-center justify-between mb-6">
             <div>
                 <h3 class="text-lg font-bold text-white">Laporan Laba</h3>
-                <p class="text-[10px] text-indigo-300/60 uppercase tracking-widest">Periode: {{ $startDate->format('d/m/Y') }} - {{ $endDate->format('d/m/Y') }}</p>
+                <p class="text-[10px] text-theme-primary/60 uppercase tracking-widest">Periode: {{ $startDate->format('d/m/Y') }} - {{ $endDate->format('d/m/Y') }}</p>
             </div>
-            <div class="p-3 bg-indigo-500/20 rounded-2xl text-indigo-400">
+            <div class="p-3 bg-theme-primary/20 rounded-2xl text-theme-primary">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2m0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
             </div>
         </div>
@@ -100,13 +100,13 @@
     </div>
 
     <!-- Capital Report -->
-    <div class="p-6 bg-gradient-to-br from-emerald-900/40 to-slate-900/60 rounded-3xl border border-emerald-500/20 shadow-2xl">
+    <div class="p-6 from-theme-primary/20 to-slate-900/60 bg-gradient-to-br rounded-3xl border border-theme-primary/20 shadow-2xl">
         <div class="flex items-center justify-between mb-6">
             <div>
                 <h3 class="text-lg font-bold text-white">Laporan Modal</h3>
-                <p class="text-[10px] text-emerald-300/60 uppercase tracking-widest">Pergerakan Modal Periode Ini</p>
+                <p class="text-[10px] text-theme-primary/60 uppercase tracking-widest">Pergerakan Modal Periode Ini</p>
             </div>
-            <div class="p-3 bg-emerald-500/20 rounded-2xl text-emerald-400">
+            <div class="p-3 bg-theme-primary/20 rounded-2xl text-theme-primary">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
             </div>
         </div>
@@ -121,8 +121,8 @@
                 <p class="text-lg font-mono text-amber-400 font-bold">Rp {{ number_format($stats['total_modal_out'], 0, ',', '.') }}</p>
             </div>
         </div>
-        <div class="p-4 bg-emerald-500/10 rounded-2xl border border-emerald-500/20">
-            <p class="text-[10px] text-emerald-300 uppercase font-bold tracking-widest mb-1">Selisih Modal (Periode)</p>
+        <div class="p-4 bg-theme-primary/10 rounded-2xl border border-theme-primary/20">
+            <p class="text-[10px] text-theme-primary uppercase font-bold tracking-widest mb-1">Selisih Modal (Periode)</p>
             <p class="text-2xl font-mono text-white font-bold">Rp {{ number_format($stats['modal_balance'], 0, ',', '.') }}</p>
         </div>
     </div>
@@ -158,7 +158,7 @@
             </div>
             <div>
                 <label class="text-xs text-slate-400 uppercase tracking-wider">Kode Internal</label>
-                <p class="font-mono text-blue-400 mt-1">{{ auth()->user()->kode }}</p>
+                <p class="font-mono text-theme-primary mt-1">{{ auth()->user()->kode }}</p>
             </div>
             <div>
                 <label class="text-xs text-slate-400 uppercase tracking-wider">Alamat</label>

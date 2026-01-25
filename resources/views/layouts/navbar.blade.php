@@ -9,7 +9,7 @@
                 <p class="text-sm font-semibold text-white">{{ auth()->user()->name }}</p>
                 <p class="text-xs text-slate-400 capitalize">{{ auth()->user()->role }}</p>
             </div>
-            <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center font-bold text-white shadow-lg border-2 border-slate-700">
+            <div class="w-10 h-10 rounded-full from-theme-primary bg-gradient-to-tr flex items-center justify-center font-bold text-white shadow-lg border-2 border-slate-700">
                 {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
             </div>
         </div>

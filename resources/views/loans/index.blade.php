@@ -11,7 +11,7 @@
         @if(auth()->user()->role === 'nasabah')
             @if(!$hasActiveLoan)
                 <button @click="$dispatch('open-modal', 'apply-loan')"
-                    class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl transition-all duration-200 flex items-center shadow-lg shadow-indigo-600/20">
+                    class="px-5 py-2.5 bg-theme-primary hover:bg-theme-primary-hover text-white rounded-xl transition-all duration-200 flex items-center shadow-lg shadow-theme-primary/20">
                     <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
                     </svg>
@@ -89,7 +89,7 @@
                             @if(in_array(auth()->user()->role, ['admin', 'pengelola', 'pengawas']))
                             <td class="px-6 py-4 text-center">
                                 <div class="flex flex-col items-center">
-                                    <span class="text-xs text-indigo-400 font-bold">{{ number_format($loan->interest_rate, 1) }}%</span>
+                                    <span class="text-xs text-theme-primary font-bold">{{ number_format($loan->interest_rate, 1) }}%</span>
                                     <span class="text-[9px] text-emerald-500 font-bold">{{ number_format($loan->savings_rate, 1) }}%</span>
                                 </div>
                             </td>
@@ -129,7 +129,7 @@
                                     @if($loan->status === 'pending')
                                         <div x-data="{ showApprove: false }">
                                             <button @click="showApprove = true"
-                                                class="p-2 bg-blue-600/20 hover:bg-blue-600 text-blue-400 hover:text-white rounded-lg transition-all border border-blue-500/30 group relative"
+                                                class="p-2 bg-theme-primary/20 hover:bg-theme-primary text-theme-primary hover:text-white rounded-lg transition-all border border-theme-primary/30 group relative"
                                                 title="Setujui">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -157,7 +157,7 @@
                                                                 Pinjaman (%)</label>
                                                             <input type="number" name="interest_rate"
                                                                 value="{{ $loan->interest_rate }}" step="0.1" required
-                                                                class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2 text-white focus:ring-2 focus:ring-blue-500/50 outline-none" readonly>
+                                                                class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2 text-white focus:ring-2 focus:ring-theme-primary/50 outline-none" readonly>
                                                         </div>
                                                         <div>
                                                             <label
@@ -165,13 +165,13 @@
                                                                 Wajib (%)</label>
                                                             <input type="number" name="savings_rate"
                                                                 value="{{ $loan->savings_rate }}" step="0.1" required
-                                                                class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2 text-white focus:ring-2 focus:ring-blue-500/50 outline-none" readonly>
+                                                                class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2 text-white focus:ring-2 focus:ring-theme-primary/50 outline-none" readonly>
                                                         </div>
                                                         <div class="pt-2 flex gap-3">
                                                             <button type="button" @click="showApprove = false"
                                                                 class="flex-1 px-4 py-2 text-slate-400 hover:text-white transition-colors text-sm">Batal</button>
                                                             <button type="submit"
-                                                                class="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl transition-all shadow-lg shadow-blue-600/20 text-sm">Setujui</button>
+                                                                class="flex-1 px-4 py-2 bg-theme-primary hover:bg-theme-primary-hover text-white font-semibold rounded-xl transition-all shadow-lg shadow-theme-primary/20 text-sm">Setujui</button>
                                                         </div>
                                                     </form>
                                                 </div>
@@ -329,14 +329,14 @@
                     <div>
                         <label class="block text-sm font-medium text-slate-300 mb-1">Jumlah Pinjaman (Minimal Rp 100.000)</label>
                         <input type="number" name="amount" x-model="amount" required min="100000" step="50000"
-                            class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+                            class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-slate-200 focus:outline-none focus:ring-2 focus:ring-theme-primary/50"
                             placeholder="contoh: 1000000">
                     </div>
 
                     <div>
                         <label class="block text-sm font-medium text-slate-300 mb-1">Durasi (Bulan)</label>
                         <select name="duration" x-model="duration" required
-                            class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50">
+                            class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-slate-200 focus:outline-none focus:ring-2 focus:ring-theme-primary/50">
                             @forelse($loanSchemes as $scheme)
                                 <option value="{{ $scheme->duration }}">{{ $scheme->duration }} Bulan</option>
                             @empty
@@ -345,19 +345,19 @@
                         </select>
                     </div>
 
-                    <div class="bg-indigo-600/10 border border-indigo-500/20 rounded-xl p-4 transition-all" :class="currentSettings === globalRates ? 'border-indigo-500/20' : 'border-emerald-500/20 bg-emerald-500/5'">
+                    <div class="bg-theme-primary/10 border border-theme-primary/20 rounded-xl p-4 transition-all" :class="currentSettings === globalRates ? 'border-theme-primary/20' : 'border-emerald-500/20 bg-emerald-500/5'">
                         <div class="flex items-start">
-                            <svg class="w-5 h-5 text-indigo-400 mr-2 mt-0.5" :class="currentSettings === globalRates ? 'text-indigo-400' : 'text-emerald-400'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg class="w-5 h-5 text-theme-primary mr-2 mt-0.5" :class="currentSettings === globalRates ? 'text-theme-primary' : 'text-emerald-400'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                             </svg>
                             <div class="text-xs text-slate-400 space-y-1">
                                 <p>
-                                    <span class="font-semibold uppercase tracking-wider text-[10px]" :class="currentSettings === globalRates ? 'text-indigo-300' : 'text-emerald-400'">Bunga:</span>
+                                    <span class="font-semibold uppercase tracking-wider text-[10px]" :class="currentSettings === globalRates ? 'text-theme-primary' : 'text-emerald-400'">Bunga:</span>
                                     <span class="text-white font-bold" x-text="currentSettings.interest_rate + '%'"></span>
                                     <span class="text-[10px] ml-1">/ bulan</span>
                                 </p>
                                 <p>
-                                    <span class="font-semibold uppercase tracking-wider text-[10px]" :class="currentSettings === globalRates ? 'text-indigo-300' : 'text-emerald-400'">S. Wajib:</span>
+                                    <span class="font-semibold uppercase tracking-wider text-[10px]" :class="currentSettings === globalRates ? 'text-theme-primary' : 'text-emerald-400'">S. Wajib:</span>
                                     <span class="text-white font-bold" x-text="currentSettings.savings_rate + '%'"></span>
                                     <span class="text-[10px] ml-1">/ bulan</span>
                                 </p>
@@ -370,7 +370,7 @@
                         <button type="button" @click="showModal = false"
                             class="px-6 py-2.5 text-slate-400 hover:text-white transition-colors">Batal</button>
                         <button type="submit"
-                            class="px-8 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl transition-all shadow-lg shadow-indigo-600/20">Kirim Pengajuan</button>
+                            class="px-8 py-2.5 bg-theme-primary hover:bg-theme-primary-hover text-white font-semibold rounded-xl transition-all shadow-lg shadow-theme-primary/20">Kirim Pengajuan</button>
                     </div>
                 </form>
             </div>

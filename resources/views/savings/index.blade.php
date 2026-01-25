@@ -10,7 +10,7 @@
         </div>
         @if(!in_array(auth()->user()->role, ['nasabah', 'pengawas']))
             <button @click="$dispatch('open-modal', 'add-transaction')"
-                class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl transition-all duration-200 flex items-center shadow-lg shadow-blue-600/20">
+                class="px-5 py-2.5 bg-theme-primary hover:bg-theme-primary-hover text-white rounded-xl transition-all duration-200 flex items-center shadow-lg shadow-theme-primary/20">
                 <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
                 </svg>
@@ -22,14 +22,14 @@
     <!-- Stats Card -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
         <div
-            class="bg-gradient-to-br from-blue-600 to-indigo-700 rounded-3xl p-6 shadow-xl shadow-blue-900/20 relative overflow-hidden">
+            class="from-theme-primary to-theme-secondary bg-gradient-to-br rounded-3xl p-6 shadow-xl shadow-theme-primary/20 relative overflow-hidden">
             <div class="absolute top-0 right-0 p-4 opacity-20">
                 <svg class="w-16 h-16 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                         d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
             </div>
-            <p class="text-blue-100 text-sm font-medium uppercase tracking-wider mb-1">Saldo Saat Ini</p>
+            <p class="text-white/80 text-sm font-medium uppercase tracking-wider mb-1">Saldo Saat Ini</p>
             <h3 class="text-3xl font-bold text-white">Rp {{ number_format($totalSavings, 0, ',', '.') }}</h3>
         </div>
     </div>
@@ -193,7 +193,7 @@
                 <div>
                     <label class="block text-sm font-medium text-slate-300 mb-1">Pilih Anggota</label>
                     <select name="user_id" required
-                        class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/50">
+                        class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-slate-200 focus:outline-none focus:ring-2 focus:ring-theme-primary/50">
                         <option value="">-- Pilih Anggota --</option>
                         @foreach($users as $u)
                             <option value="{{ $u->id }}">{{ $u->name }} ({{ $u->kode }})</option>
@@ -205,7 +205,7 @@
                     <div>
                         <label class="block text-sm font-medium text-slate-300 mb-1">Jenis</label>
                         <select name="type" required
-                            class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/50">
+                            class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-slate-200 focus:outline-none focus:ring-2 focus:ring-theme-primary/50">
                             <option value="mandatory">Wajib</option>
                             <option value="voluntary">Sukarela</option>
                             <option value="mitigation">Mitigasi</option>
@@ -215,7 +215,7 @@
                     <div>
                         <label class="block text-sm font-medium text-slate-300 mb-1">Jumlah (Rp)</label>
                         <input type="number" name="amount" required step="1"
-                            class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                            class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-slate-200 focus:outline-none focus:ring-2 focus:ring-theme-primary/50"
                             placeholder="contoh: 50000">
                     </div>
                 </div>
@@ -223,7 +223,7 @@
                 <div>
                     <label class="block text-sm font-medium text-slate-300 mb-1">Keterangan</label>
                     <textarea name="description" rows="2"
-                        class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                        class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-slate-200 focus:outline-none focus:ring-2 focus:ring-theme-primary/50"
                         placeholder="Catatan opsional..."></textarea>
                 </div>
 
@@ -231,7 +231,7 @@
                     <button type="button" @click="showModal = false"
                         class="px-6 py-2.5 text-slate-400 hover:text-white transition-colors">Batal</button>
                     <button type="submit"
-                        class="px-8 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl transition-all shadow-lg shadow-blue-600/20">Simpan</button>
+                        class="px-8 py-2.5 bg-theme-primary hover:bg-theme-primary-hover text-white font-semibold rounded-xl transition-all shadow-lg shadow-theme-primary/20">Simpan</button>
                 </div>
             </form>
         </div>
@@ -270,7 +270,7 @@
                     text: "Tindakan ini tidak dapat dibatalkan!",
                     icon: 'warning',
                     showCancelButton: true,
-                    confirmButtonColor: '#3b82f6',
+                    confirmButtonColor: 'var(--primary)',
                     cancelButtonColor: '#ef4444',
                     confirmButtonText: 'Ya, hapus',
                     cancelButtonText: 'Batal',

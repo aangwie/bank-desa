@@ -79,11 +79,27 @@
                             x-model="gatewayUrl"
                             value="{{ $settings['wa_gateway_url'] ?? 'http://localhost:3989' }}"
                             class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-4 py-3 focus:outline-none focus:border-emerald-500 transition-colors"
-                            :placeholder="environment === 'localhost' ? 'http://localhost:3989' : 'https://your-domain.com:3989'">
-                        <p class="text-[10px] text-slate-500 mt-1">
-                            <span x-show="environment === 'localhost'">URL server Node.js di komputer lokal Anda.</span>
-                            <span x-show="environment === 'production'">URL server Node.js di hosting/VPS Anda.</span>
-                        </p>
+                            :placeholder="environment === 'localhost' ? 'http://localhost:3989' : 'https://lkdgate.billnesia.com'">
+                        
+                        <div class="mt-2 space-y-2">
+                            <p class="text-[10px] text-slate-500">
+                                <span x-show="environment === 'localhost'">URL server Node.js di komputer lokal Anda (Gunakan Port 3989).</span>
+                                <span x-show="environment === 'production'">URL subdomain yang terhubung ke Node.js di hosting Anda.</span>
+                            </p>
+                            
+                            <div x-show="environment === 'production' && gatewayUrl.includes(':3989')" 
+                                class="p-3 bg-red-500/10 border border-red-500/30 rounded-lg">
+                                <p class="text-[10px] text-red-400 font-bold flex items-center gap-1">
+                                    <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                                        <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path>
+                                    </svg>
+                                    PERINGATAN: Shared Hosting biasanya memblokir Port 3989.
+                                </p>
+                                <p class="text-[9px] text-slate-400 mt-1">
+                                    Gunakan URL subdomain tanpa port (e.g. <b>https://lkdgate.billnesia.com</b>) dan jalankan Node.js melalui fitur <b>"Setup Node.js App"</b> di cPanel.
+                                </p>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -272,6 +288,7 @@ function whatsappGateway() {
         connecting: false,
         checking: false,
         socket: null,
+        pollInterval: null,
 
         get statusText() {
             const statuses = {
@@ -287,26 +304,42 @@ function whatsappGateway() {
 
         init() {
             this.checkStatus();
-            // Check status every 10 seconds
-            setInterval(() => this.checkStatus(), 10000);
+            // Only poll if we don't have a stable socket connection
+            this.startPolling();
         },
 
+        startPolling() {
+            if (this.pollInterval) clearInterval(this.pollInterval);
+            this.pollInterval = setInterval(() => {
+                // Only poll if socket is not connected
+                if (!this.socket || !this.socket.connected) {
+                    this.checkStatus();
+                }
+            }, 10000);
+        },
+
+        offlineCount: 0,
+
         async checkStatus() {
+            if (this.checking) return;
             this.checking = true;
             try {
                 const response = await fetch('{{ route('admin.system.whatsapp.status') }}');
                 const data = await response.json();
                 
                 this.serverOnline = data.server_online;
-                this.waStatus = data.status;
-                this.connectedNumber = data.number;
+                this.offlineCount = 0; // Reset on success
                 
-                // Connect to WebSocket if server is online
+                // Only update WhatsApp status if socket is NOT connected
+                if (!this.socket || !this.socket.connected) {
+                    this.waStatus = data.status;
+                    this.connectedNumber = data.number;
+                }
+                
                 if (this.serverOnline && !this.socket) {
                     this.connectSocket();
                 }
                 
-                // Show QR section if waiting for QR
                 if (this.waStatus === 'waiting_qr') {
                     this.showQR = true;
                 } else if (this.waStatus === 'connected') {
@@ -314,8 +347,12 @@ function whatsappGateway() {
                     this.connecting = false;
                 }
             } catch (error) {
-                this.serverOnline = false;
-                this.waStatus = 'offline';
+                this.offlineCount++;
+                // Only show as offline after 3 consecutive failures
+                if (this.offlineCount >= 3) {
+                    this.serverOnline = false;
+                    this.waStatus = 'offline';
+                }
             }
             this.checking = false;
         },
@@ -324,15 +361,22 @@ function whatsappGateway() {
             if (this.socket) return;
             
             try {
+                // Shared Hosting optimization
                 this.socket = io(this.gatewayUrl, {
-                    transports: ['websocket', 'polling']
+                    transports: ['polling', 'websocket'],
+                    reconnectionAttempts: 20,
+                    reconnectionDelay: 5000,
+                    timeout: 60000
                 });
 
                 this.socket.on('connect', () => {
-                    console.log('Socket connected');
+                    console.log('Socket.io connected');
+                    this.serverOnline = true;
+                    this.offlineCount = 0;
                 });
 
                 this.socket.on('status', (data) => {
+                    console.log('Socket status update:', data.status);
                     this.waStatus = data.status;
                     this.connectedNumber = data.number;
                     
@@ -344,14 +388,18 @@ function whatsappGateway() {
                 });
 
                 this.socket.on('qr', (qrDataUrl) => {
+                    console.log('Socket QR received');
                     this.qrCode = qrDataUrl;
                     this.showQR = true;
                     this.waStatus = 'waiting_qr';
                 });
 
-                this.socket.on('disconnect', () => {
-                    console.log('Socket disconnected');
+                this.socket.on('disconnect', (reason) => {
+                    console.log('Socket.io disconnected:', reason);
+                    // Don't immediately set waStatus to disconnected, let polling handle it
+                    // if it's a real server issue. This prevents flickering on brief drops.
                 });
+
             } catch (error) {
                 console.error('Socket connection error:', error);
             }
@@ -363,7 +411,7 @@ function whatsappGateway() {
             
             try {
                 // Request connection via HTTP
-                const response = await fetch(this.gatewayUrl + '/connect', {
+                await fetch(this.gatewayUrl + '/connect', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' }
                 });
@@ -380,7 +428,7 @@ function whatsappGateway() {
                 Swal.fire({
                     icon: 'error',
                     title: 'Gagal!',
-                    text: 'Tidak dapat menghubungi server gateway. Pastikan server Node.js berjalan.',
+                    text: 'Tidak dapat menghubungi server gateway.',
                     background: '#1e293b',
                     color: '#f1f5f9',
                     confirmButtonColor: '#ef4444'
@@ -412,15 +460,6 @@ function whatsappGateway() {
                     this.waStatus = 'disconnected';
                     this.connectedNumber = null;
                     this.qrCode = null;
-                    
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'Berhasil!',
-                        text: 'WhatsApp berhasil diputuskan.',
-                        background: '#1e293b',
-                        color: '#f1f5f9',
-                        confirmButtonColor: '#3b82f6'
-                    });
                 }
             } catch (error) {
                 console.error('Disconnect error:', error);
