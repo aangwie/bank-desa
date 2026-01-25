@@ -39,6 +39,12 @@ class AuthController extends Controller
                 ])->onlyInput('login');
             }
 
+            // Record login log
+            \App\Models\LoginLog::create([
+                'username' => Auth::user()->name,
+                'ip_address' => $request->ip(),
+            ]);
+
             $request->session()->regenerate();
 
             return redirect()->intended('dashboard');

@@ -129,7 +129,62 @@
 </div>
 @endif
 
-<!-- Profile Info Card -->
+@if(auth()->user()->role === 'admin' || auth()->user()->role === 'pengelola')
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
+    <!-- Profile Info Card -->
+    <div class="lg:col-span-1 bg-[#1e293b] rounded-3xl border border-slate-700/50 p-6 shadow-xl relative overflow-hidden">
+        <div class="absolute top-0 right-0 p-8 opacity-5 pointer-events-none">
+             <svg class="w-32 h-32" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/></svg>
+        </div>
+
+        <h3 class="text-lg font-semibold text-white mb-6">Informasi Profil</h3>
+        <div class="space-y-4">
+            <div>
+                <label class="text-[10px] text-slate-500 uppercase tracking-widest font-bold">Nama Lengkap</label>
+                <p class="text-slate-200 text-sm mt-0.5">{{ auth()->user()->name }}</p>
+            </div>
+            <div>
+                <label class="text-[10px] text-slate-500 uppercase tracking-widest font-bold">NIK / Email</label>
+                <p class="text-slate-200 text-sm mt-0.5">{{ auth()->user()->nik }} <span class="text-slate-600">|</span> {{ auth()->user()->email }}</p>
+            </div>
+            <div>
+                <label class="text-[10px] text-slate-500 uppercase tracking-widest font-bold">Telepon</label>
+                <p class="text-slate-200 text-sm mt-0.5">{{ auth()->user()->phone }}</p>
+            </div>
+            <div>
+                <label class="text-[10px] text-slate-500 uppercase tracking-widest font-bold">Kode Internal</label>
+                <p class="font-mono text-theme-primary text-sm mt-0.5">{{ auth()->user()->kode }}</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Login Logs Card -->
+    <div class="lg:col-span-2 bg-[#1e293b] rounded-3xl border border-slate-700/50 p-6 shadow-xl">
+        <h3 class="text-lg font-semibold text-white mb-6">Log Login Terakhir</h3>
+        <div class="overflow-x-auto">
+            <table id="loginLogsTable" class="w-full text-left">
+                <thead>
+                    <tr class="text-[10px] text-slate-500 uppercase tracking-widest border-b border-slate-700/50">
+                        <th class="pb-3 px-4">Waktu</th>
+                        <th class="pb-3 px-4">Nama Pengguna</th>
+                        <th class="pb-3 px-4">Alamat IP</th>
+                    </tr>
+                </thead>
+                <tbody class="text-sm">
+                    @foreach($loginLogs as $log)
+                    <tr class="border-b border-slate-800/50 hover:bg-slate-800/30 transition-colors">
+                        <td class="py-3 px-4 text-slate-400">{{ $log->created_at->format('d/m/Y H:i:s') }}</td>
+                        <td class="py-3 px-4 text-slate-200 font-medium">{{ $log->username }}</td>
+                        <td class="py-3 px-4 font-mono text-xs text-theme-primary">{{ $log->ip_address }}</td>
+                    </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+@else
+<!-- Profile Info Card (Original for members) -->
 <div class="bg-[#1e293b] rounded-3xl border border-slate-700/50 p-6 shadow-xl relative overflow-hidden">
     <div class="absolute top-0 right-0 p-8 opacity-10 pointer-events-none">
          <svg class="w-48 h-48" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/></svg>
@@ -167,4 +222,30 @@
         </div>
     </div>
 </div>
+@endif
+
+@push('scripts')
+<script>
+    $(document).ready(function() {
+        if ($('#loginLogsTable').length > 0) {
+            $('#loginLogsTable').DataTable({
+                "pageLength": 5,
+                "lengthMenu": [5, 10, 25, 50],
+                "order": [[0, "desc"]],
+                "language": {
+                    "search": "Cari:",
+                    "lengthMenu": "Tampilkan _MENU_ entri",
+                    "info": "Menampilkan _START_ sampai _END_ dari _TOTAL_ log",
+                    "paginate": {
+                        "first": "Pertama",
+                        "last": "Terakhir",
+                        "next": "Lanjut",
+                        "previous": "Kembali"
+                    }
+                }
+            });
+        }
+    });
+</script>
+@endpush
 @endsection
