@@ -6,8 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', $appName)</title>
     @php
-        $iconPath = 'storage/system/icon.png';
-        $favicon = file_exists(public_path($iconPath)) ? asset($iconPath) . '?v=' . time() : asset('favicon.ico');
+        $favicon = $appLogo ?: (file_exists(public_path('storage/system/icon.png')) ? asset('storage/system/icon.png') . '?v=' . time() : asset('favicon.ico'));
     @endphp
     <link rel="icon" href="{{ $favicon }}">
     <script src="https://unpkg.com/@tailwindcss/browser@4"></script>
