@@ -16,6 +16,7 @@ class DashboardController extends Controller
     {
         $user = Auth::user();
         $stats = [];
+        $loginLogs = collect();
 
         // Filter dates
         $startDate = $request->get('start_date') ? \Carbon\Carbon::parse($request->get('start_date'))->startOfDay() : now()->startOfYear();
@@ -65,11 +66,8 @@ class DashboardController extends Controller
             // Modal Balance = Current Cash on Hand (Initial - Outstanding)
             $stats['modal_balance'] = $stats['total_modal_in'] - $stats['total_modal_out'];
             
-            // Login Logs (for admin and pengelola only as requested)
             if ($user->role === 'admin' || $user->role === 'pengelola') {
                 $loginLogs = LoginLog::latest()->take(500)->get();
-            } else {
-                $loginLogs = collect();
             }
             
         } else {
