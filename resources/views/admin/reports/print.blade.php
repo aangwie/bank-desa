@@ -149,7 +149,7 @@
                         @if($isLunas)
                             <span style="color: green; font-weight: bold;">Lunas</span>
                         @else
-                            <span style="color: orange;">Sisa: Rp {{ number_format($remainingBalance, 0, ',', '.') }}</span>
+                            <span style="color: #850707;">Sisa: Rp {{ number_format($remainingBalance, 0, ',', '.') }}</span>
                         @endif
                     </td>
                 </tr>
@@ -226,7 +226,7 @@
                 <td style="border: none; text-align: center; width: 33%;">
                     {{ \Carbon\Carbon::now()->format('d F Y') }}<br>
                     Dibuat Oleh,<br>
-                    <strong>Admin/Pengelola</strong>
+                    <strong>Bendahara</strong>
                     <br><br><br><br>
                     (..........................)
                 </td>
