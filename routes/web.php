@@ -88,6 +88,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('installments/{installment}/mitigate', [LoanController::class, 'mitigate'])->name('installments.mitigate');
     Route::post('loans/{loan}/withdraw-mandatory', [LoanController::class, 'withdrawMandatory'])->name('loans.withdraw-mandatory');
     Route::post('loans/{loan}/cancel', [LoanController::class, 'cancel'])->name('loans.cancel');
+    Route::post('loans/{loan}/reject', [LoanController::class, 'reject'])->name('loans.reject');
     Route::get('loans-export', [LoanController::class, 'exportActiveLoans'])->name('loans.export');
 
     Route::get('withdrawals', [WithdrawalController::class, 'index'])->name('withdrawals.index');
@@ -143,7 +144,6 @@ Route::middleware(['auth'])->group(function () {
         Route::post('whatsapp/test', [\App\Http\Controllers\SystemSettingController::class, 'testWhatsapp'])->name('whatsapp.test');
         Route::get('whatsapp/status', [\App\Http\Controllers\SystemSettingController::class, 'whatsappStatus'])->name('whatsapp.status');
 
-        Route::post('loans/{loan}/reject', [LoanController::class, 'reject'])->name('loans.reject');
 
         // GitHub Updates
         Route::get('updates', [\App\Http\Controllers\SystemUpdateController::class, 'index'])->name('updates.index');
