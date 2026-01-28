@@ -64,21 +64,27 @@
                     <table class="w-full">
                         <thead>
                             <tr>
-                                <th colspan="2" class="text-center bg-gray-100">PASIVA (KEWAJIBAN)</th>
+                                <th colspan="2" class="text-center bg-gray-100">PASIVA (KEWAJIBAN + EKUITAS)</th>
                             </tr>
                         </thead>
                         <tbody>
                             <tr>
-                                <td>Simpanan Nasabah</td>
+                                <td colspan="2" style="background-color: #f9f9f9; font-weight: bold; font-size: 11px;">A. KEWAJIBAN (LIABILITIES)</td>
+                            </tr>
+                            <tr>
+                                <td>Simpanan Wajib Nasabah</td>
                                 <td class="text-right">Rp {{ number_format($balanceSheet['liabilities']['savings'], 0, ',', '.') }}</td>
+                            </tr>
+                            <tr>
+                                <td colspan="2" style="background-color: #f9f9f9; font-weight: bold; font-size: 11px;">B. EKUITAS (EQUITY)</td>
                             </tr>
                             <tr>
                                 <td>Modal Awal</td>
                                 <td class="text-right">Rp {{ number_format($balanceSheet['liabilities']['capital'], 0, ',', '.') }}</td>
                             </tr>
                             <tr>
-                                <td>Bunga Bersih</td>
-                                <td class="text-right">Rp {{ number_format($balanceSheet['liabilities']['net_interest'], 0, ',', '.') }}</td>
+                                <td>Laba Berjalan (Bunga)</td>
+                                <td class="text-right">Rp {{ number_format($balanceSheet['liabilities']['retained_earnings'], 0, ',', '.') }}</td>
                             </tr>
                             <!-- Total -->
                             <tr class="font-bold bg-gray-50">
@@ -91,6 +97,7 @@
             </tr>
         </table>
     </div>
+
 
     <!-- LABA RUGI -->
     <div class="section">

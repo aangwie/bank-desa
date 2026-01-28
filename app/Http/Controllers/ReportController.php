@@ -67,7 +67,7 @@ class ReportController extends Controller
             ->sum('amount');
         
         // 5. NERACA (Balance Sheet) - as of End Date
-        $balanceSheet = $this->calculateBalanceSheet($endDate);
+        $balanceSheet = $this->calculateBalanceSheet($startDate, $endDate);
 
         return view('admin.reports.index', compact(
             'startDate', 
@@ -130,7 +130,7 @@ class ReportController extends Controller
             ->whereBetween('created_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])
             ->sum('amount');
         
-        $balanceSheet = $this->calculateBalanceSheet($endDate);
+        $balanceSheet = $this->calculateBalanceSheet($startDate, $endDate);
 
         return view('admin.reports.print', compact(
             'startDate', 
@@ -146,80 +146,95 @@ class ReportController extends Controller
         ));
     }
 
-    private function calculateBalanceSheet($date)
+    private function calculateBalanceSheet($startDate, $endDate)
     {
-        // === BASE CALCULATIONS ===
+        // === BASE CALCULATIONS (Period-based) ===
+    
+        // Modal Awal = Sum of Capital where description contains "Modal" - within period
+        $modalAwal = Capital::where('description', 'like', '%Modal%')
+            ->whereBetween('date', [$startDate, $endDate])
+            ->sum('credit');
+        $modalAwalDiambil = Capital::where('description', 'like', '%Modal%')
+            ->whereBetween('date', [$startDate, $endDate])
+            ->sum('debit');
         
-        // Initial Capital (Modal Awal)
-        $initialCapital = Capital::where('date', '<=', $date)->sum('amount');
+        // Modal Masuk (Capital Credits) - within period
+        $modalMasuk = Capital::whereBetween('date', [$startDate, $endDate])->sum('credit');
         
-        // Total Outgoing Loans (Pinjaman Keluar)
-        $outgoingLoans = Loan::where('disbursed_at', '<=', $date . ' 23:59:59')
+        // Modal Keluar (Capital Debits) - within period
+        $modalKeluar = Capital::whereBetween('date', [$startDate, $endDate])->sum('debit');
+        
+        // Total Outgoing Loans (Total Pinjaman Keluar) - within period
+        $totalLoans = Loan::whereBetween('disbursed_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])
             ->whereNotNull('disbursed_at')
             ->sum('amount');
         
-        // Paid Principal (Pokok Terbayar)
+        // Paid Principal (Pokok Terbayar) - within period
         $paidPrincipal = LoanInstallment::where('status', 'paid')
-            ->where('paid_at', '<=', $date . ' 23:59:59')
+            ->whereBetween('paid_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])
             ->sum('amount_principal');
         
-        // Total Interest Income (Bunga Masuk)
+        // Total Installments Received (Total Angsuran Masuk) - within period
+        $totalInstallmentsReceived = LoanInstallment::where('status', 'paid')
+            ->whereBetween('paid_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])
+            ->sum('total_amount');
+        
+        // Total Interest Income (Pendapatan Bunga) - within period
         $totalInterestIncome = LoanInstallment::where('status', 'paid')
-            ->where('paid_at', '<=', $date . ' 23:59:59')
+            ->whereBetween('paid_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])
             ->sum('amount_interest');
         
-        // Operational Expenses from Profit (Beban Operasional dari Laba)
-        $operationalFromProfit = Operational::where('type', 'pengeluaran')
-            ->where('source_type', 'profit')
-            ->where('date', '<=', $date)
+        // Simpanan Wajib Nasabah - Total Seluruh Simpanan Wajib dalam periode (tanpa dikurangi penarikan)
+        $totalMandatorySavings = Saving::where('type', 'mandatory')
+            ->whereBetween('created_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])
             ->sum('amount');
         
-        // Bonus Refunds to Customers (Pengembalian Laba ke Nasabah)
-        $bonusRefunds = Saving::where('description', 'like', 'Bonus pelunasan%')
-            ->where('created_at', '<=', $date . ' 23:59:59')
+        // Total Simpanan yang Ditarik Nasabah (Total Savings Withdrawn by Customers) - within period
+        $totalSavingsWithdrawn = Saving::where('type', 'withdrawal')
+            ->whereBetween('created_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])
             ->sum('amount');
         
-        // Net Interest (Bunga Bersih = Total Bunga - Beban Operasional - Bonus Pengembalian)
-        $netInterest = $totalInterestIncome - $operationalFromProfit - $bonusRefunds;
-        
-        // Total Savings Balance (Saldo Simpanan)
-        $totalSavingsCredit = Saving::whereIn('type', ['mandatory', 'voluntary', 'mitigation'])
-            ->where('created_at', '<=', $date . ' 23:59:59')
+        // Total Bunga yang Diambil Nasabah (Interest Returns / Bonus Pelunasan) - within period
+        $totalInterestReturns = Saving::where('description', 'like', 'Bonus pelunasan%')
+            ->whereBetween('created_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])
             ->sum('amount');
-            
-        $totalSavingsDebit = Saving::where('type', 'withdrawal')
-            ->where('created_at', '<=', $date . ' 23:59:59')
-            ->sum('amount');
-            
-        $savingsBalance = $totalSavingsCredit - $totalSavingsDebit;
         
-        // Accounts Receivable (Piutang = Pinjaman Keluar - Pokok Terbayar)
-        $accountsReceivable = $outgoingLoans - $paidPrincipal;
+        // Modal Awal = Jumlah Seluruh Modal pada periode yang dipilih
+        $totalCapital = Capital::whereBetween('date', [$startDate, $endDate])->sum('amount');
         
         
-        // === ASSETS (AKTIVA) ===
-        // Assets = Initial Capital - Outgoing Loans + Paid Principal + Net Interest + Savings + Accounts Receivable
-        // Simplified: Assets = Initial Capital + Net Interest + Savings + (Outgoing Loans - Paid Principal) - Outgoing Loans + Paid Principal
-        //           = Initial Capital + Net Interest + Savings
-        // But with Accounts Receivable: 
-        // Assets = Initial Capital - Outgoing Loans + Paid Principal + Net Interest + Savings + Accounts Receivable
-        $totalAssets = $initialCapital - $outgoingLoans + $paidPrincipal + $netInterest + $savingsBalance + $accountsReceivable;
+        // === AKTIVA (ASSETS) ===
         
-        // Cash = Assets - Accounts Receivable (for display purposes)
-        // Cash = Initial Capital - Outgoing Loans + Paid Principal + Net Interest + Savings
-        $cash = $initialCapital - $outgoingLoans + $paidPrincipal + $netInterest + $savingsBalance;
+        // Kas = Modal Masuk - Modal Keluar + Total Angsuran Masuk (within period)
+        $cash = $modalAwal - $modalKeluar + $totalInstallmentsReceived - $totalSavingsWithdrawn;
         
+        // Piutang = SUM(Jumlah Pinjaman) - SUM(Pokok Angsuran) (within period)
+        $accountsReceivable = $totalLoans - $paidPrincipal;
+        if ($accountsReceivable < 0) $accountsReceivable = 0;
         
-        // === LIABILITIES (PASIVA) ===
-        // Liabilities = Savings + Initial Capital + Net Interest
-        $totalLiabilities = $savingsBalance + $initialCapital + $netInterest;
+        // Total Assets = Cash + Accounts Receivable
+        $totalAssets = $cash + $accountsReceivable;
+
+
         
         
-        // === BREAKDOWN FOR DISPLAY ===
-        // For Liabilities display, we show individual components
-        $liabilitySavings = $savingsBalance;
-        $liabilityCapital = $initialCapital;
-        $liabilityNetInterest = $netInterest;
+        // === PASIVA (LIABILITIES + EQUITY) ===
+        
+        // A. Liabilities (Kewajiban) = Total Simpanan Wajib Nasabah
+        $liabilities = $totalMandatorySavings - $totalSavingsWithdrawn + $totalInterestReturns;
+        
+        // B. Equity (Ekuitas)
+        // - Modal Awal = Total Capital dalam periode
+        $equityCapital = $modalAwal - $modalAwalDiambil;
+        
+        // - Laba Berjalan (Bunga) = Jumlah Pendapatan Bunga dari seluruh anggota
+        $currentEarnings = $totalInterestIncome - $totalInterestReturns;
+        
+        // Total Equity = Modal Awal + Laba Berjalan
+        $totalEquity = $equityCapital + $currentEarnings;
+        
+        // Total Pasiva = Liabilities + Equity
+        $totalLiabilities = $liabilities + $totalEquity;
 
         return [
             'assets' => [
@@ -228,25 +243,28 @@ class ReportController extends Controller
                 'total' => $totalAssets
             ],
             'liabilities' => [
-                'savings' => $liabilitySavings,
-                'capital' => $liabilityCapital,
-                'net_interest' => $liabilityNetInterest,
+                'savings' => $liabilities,
+                'capital' => $equityCapital,
+                'retained_earnings' => $currentEarnings,
                 'total' => $totalLiabilities
-            ],
-            'equity' => [
-                'capital' => $liabilityCapital,
-                'retained_earnings' => $liabilityNetInterest,
-                'total' => $liabilityCapital + $liabilityNetInterest
             ],
             // Additional data for debugging/display
             'details' => [
-                'initial_capital' => $initialCapital,
-                'outgoing_loans' => $outgoingLoans,
+                'modal_awal' => $modalAwal,
+                'modal_awal_diambil' => $modalAwalDiambil,
+                'modal_masuk' => $modalMasuk,
+                'modal_keluar' => $modalKeluar,
+                'total_capital' => $totalCapital,
+                'total_loans' => $totalLoans,
                 'paid_principal' => $paidPrincipal,
-                'net_interest' => $netInterest,
-                'savings_balance' => $savingsBalance,
-                'accounts_receivable' => $accountsReceivable,
+                'total_installments_received' => $totalInstallmentsReceived,
+                'total_interest_income' => $totalInterestIncome,
+                'mandatory_savings' => $totalMandatorySavings,
+                'total_savings_withdrawn' => $totalSavingsWithdrawn,
+                'total_interest_returns' => $totalInterestReturns,
             ]
         ];
+
     }
 }
+

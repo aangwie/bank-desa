@@ -123,7 +123,7 @@
      </div>
  
      <!-- Neraca Summary Cards -->
-     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
          <!-- Aktiva Card -->
          <div class="bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl p-6 shadow-lg shadow-emerald-200/50 text-white overflow-hidden relative group">
              <div class="absolute -right-4 -top-4 w-24 h-24 bg-white/10 rounded-full blur-2xl group-hover:scale-150 transition-transform duration-500"></div>
@@ -138,8 +138,16 @@
                  </div>
                  <div class="space-y-4">
                      <div class="flex justify-between items-center bg-white/10 p-3 rounded-xl backdrop-blur-sm">
-                         <span class="text-emerald-50 text-sm font-medium">Kas (Cash)</span>
-                         <span class="font-bold">Rp {{ number_format($balanceSheet['assets']['cash'], 0, ',', '.') }}</span>
+                         <span class="text-emerald-50 text-sm font-medium">Kas (Cash)<br>
+                        Modal Awal = Rp {{ number_format($balanceSheet['details']['modal_awal'], 0, ',', '.') }}<br>
+                        Total Angsuran =  Rp {{ number_format($balanceSheet['details']['total_installments_received'], 0, ',', '.') }}<br>
+                        ==================== + <br><br>
+
+                        Piutang Modal = Rp {{ number_format($balanceSheet['details']['modal_keluar'], 0, ',', '.') }}<br>
+                        Tabungan diambil = Rp {{ number_format($balanceSheet['details']['total_savings_withdrawn'], 0, ',', '.') }}<br>
+                        ==================== - <br>
+                        </span>
+                        <span>Rp {{ number_format($balanceSheet['assets']['cash'], 0, ',', '.') }}</span>
                      </div>
                      <div class="flex justify-between items-center bg-white/10 p-3 rounded-xl backdrop-blur-sm">
                          <span class="text-emerald-50 text-sm font-medium">Piutang Pinjaman</span>
@@ -163,20 +171,24 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
                         </svg>
                     </div>
-                    <h3 class="text-lg font-bold tracking-tight">Pasiva (Kewajiban)</h3>
+                    <h3 class="text-lg font-bold tracking-tight">Pasiva (Kewajiban + Ekuitas)</h3>
                 </div>
                 <div class="space-y-4">
+                    <!-- Liabilities Section -->
+                    <div class="text-xs font-semibold uppercase tracking-wider text-rose-200 mb-1">A. Kewajiban (Liabilities)</div>
                     <div class="flex justify-between items-center bg-white/10 p-3 rounded-xl backdrop-blur-sm">
-                        <span class="text-rose-50 text-sm font-medium">Simpanan Nasabah</span>
+                        <span class="text-rose-50 text-sm font-medium">Simpanan Wajib Nasabah</span>
                         <span class="font-bold">Rp {{ number_format($balanceSheet['liabilities']['savings'], 0, ',', '.') }}</span>
                     </div>
+                    <!-- Equity Section -->
+                    <div class="text-xs font-semibold uppercase tracking-wider text-rose-200 mb-1 mt-4">B. Ekuitas (Equity)</div>
                     <div class="flex justify-between items-center bg-white/10 p-3 rounded-xl backdrop-blur-sm">
                         <span class="text-rose-50 text-sm font-medium">Modal Awal</span>
                         <span class="font-bold">Rp {{ number_format($balanceSheet['liabilities']['capital'], 0, ',', '.') }}</span>
                     </div>
                     <div class="flex justify-between items-center bg-white/10 p-3 rounded-xl backdrop-blur-sm">
-                        <span class="text-rose-50 text-sm font-medium">Bunga</span>
-                        <span class="font-bold">Rp {{ number_format($balanceSheet['liabilities']['net_interest'], 0, ',', '.') }}</span>
+                        <span class="text-rose-50 text-sm font-medium">Laba Berjalan (Bunga)</span>
+                        <span class="font-bold">Rp {{ number_format($balanceSheet['liabilities']['retained_earnings'], 0, ',', '.') }}</span>
                     </div>
                     <div class="pt-4 border-t border-white/20 flex justify-between items-end">
                         <span class="text-xs font-semibold uppercase tracking-wider text-rose-100">Total Pasiva</span>
@@ -185,36 +197,8 @@
                 </div>
             </div>
         </div>
- 
-         <!-- Ekuitas Card -->
-         <div class="bg-gradient-to-br from-indigo-500 to-blue-600 rounded-2xl p-6 shadow-lg shadow-indigo-200/50 text-white overflow-hidden relative group">
-             <div class="absolute -right-4 -top-4 w-24 h-24 bg-white/10 rounded-full blur-2xl group-hover:scale-150 transition-transform duration-500"></div>
-             <div class="relative z-10">
-                 <div class="flex items-center gap-3 mb-6">
-                     <div class="p-2 bg-white/20 rounded-xl backdrop-blur-sm">
-                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011-1v5m-4 0h4"></path>
-                         </svg>
-                     </div>
-                     <h3 class="text-lg font-bold tracking-tight">Ekuitas (Modal)</h3>
-                 </div>
-                 <div class="space-y-4">
-                     <div class="flex justify-between items-center bg-white/10 p-3 rounded-xl backdrop-blur-sm">
-                         <span class="text-indigo-50 text-sm font-medium">Modal Dasar</span>
-                         <span class="font-bold">Rp {{ number_format($balanceSheet['equity']['capital'], 0, ',', '.') }}</span>
-                     </div>
-                     <div class="flex justify-between items-center bg-white/10 p-3 rounded-xl backdrop-blur-sm">
-                         <span class="text-indigo-50 text-sm font-medium">Laba Ditahan</span>
-                         <span class="font-bold">Rp {{ number_format($balanceSheet['equity']['retained_earnings'], 0, ',', '.') }}</span>
-                     </div>
-                     <div class="pt-4 border-t border-white/20 flex justify-between items-end">
-                         <span class="text-xs font-semibold uppercase tracking-wider text-indigo-100">Total Ekuitas</span>
-                         <span class="text-2xl font-black">Rp {{ number_format($balanceSheet['equity']['total'], 0, ',', '.') }}</span>
-                     </div>
-                 </div>
-             </div>
-         </div>
      </div>
+
  
      <!-- Detailed Reports Tabs -->
      <template x-if="reportType === 'detail'">
