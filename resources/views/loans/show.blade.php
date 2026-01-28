@@ -196,7 +196,8 @@
         action: '', 
         number: '', 
         minAmount: 0,
-        amountToPay: 0
+        amountToPay: 0,
+        paymentDate: new Date().toISOString().split('T')[0]
     }"
     @open-modal.window="if($event.detail.id === 'pay-installment') {
         show = true;
@@ -226,6 +227,12 @@
             <div class="bg-blue-600/10 border border-blue-500/20 rounded-xl p-4 mb-4">
                 <p class="text-sm text-blue-300">Mencatat pembayaran untuk <strong>Angsuran #<span x-text="number"></span></strong>.</p>
                 <p class="text-xs text-slate-400 mt-1">Nilai angsuran: <span class="text-white font-mono">Rp <span x-text="new Intl.NumberFormat('id-ID').format(minAmount)"></span></span></p>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-slate-300 mb-1">Tanggal Pembayaran</label>
+                <input type="date" name="payment_date" x-model="paymentDate" required
+                       class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/50">
             </div>
 
             <div>

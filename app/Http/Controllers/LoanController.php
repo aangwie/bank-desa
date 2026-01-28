@@ -208,16 +208,18 @@ class LoanController extends Controller
         $minAmount = (int)$installment->total_amount;
         $validated = $request->validate([
             'amount_paid' => 'required|numeric|min:' . $minAmount,
+            'payment_date' => 'required|date',
         ], [
             'amount_paid.min' => 'Jumlah bayar minimal adalah Rp ' . number_format($minAmount, 0, ',', '.'),
         ]);
 
         $amountPaid = $validated['amount_paid'];
+        $paymentDate = Carbon::parse($validated['payment_date']);
         $excess = $amountPaid - $installment->total_amount;
 
         $installment->update([
             'status' => 'paid',
-            'paid_at' => now(),
+            'paid_at' => $paymentDate,
         ]);
 
         // Move mandatory savings part to Savings table
@@ -246,7 +248,7 @@ class LoanController extends Controller
             'credit' => $installment->amount_principal,
             'debit' => 0,
             'source' => 'Angsuran Pokok Pinjaman #' . $installment->loan_id,
-            'date' => now(),
+            'date' => $paymentDate,
             'description' => "Pembayaran angsuran #{$installment->installment_number} (Pinjaman #{$installment->loan_id}) from " . $installment->loan->user->name,
         ]);
 
@@ -254,7 +256,7 @@ class LoanController extends Controller
         \App\Models\Profit::create([
             'amount' => $installment->amount_interest,
             'source' => 'Bunga Angsuran Pinjaman #' . $installment->loan_id,
-            'date' => now(),
+            'date' => $paymentDate,
             'description' => "Pembayaran angsuran #{$installment->installment_number} (Pinjaman #{$installment->loan_id}) from " . $installment->loan->user->name,
         ]);
 
