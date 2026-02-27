@@ -23,13 +23,13 @@ class BackupController extends Controller
             abort(403);
         }
         $filename = 'backup-' . date('Y-m-d-H-i-s') . '.sql';
-        
+
         // Settings/Configs
         $host = config('database.connections.mysql.host');
         $username = config('database.connections.mysql.username');
         $password = config('database.connections.mysql.password');
         $database = config('database.connections.mysql.database');
-        
+
         // Determine dump command path (try common windows paths if not in PATH)
         $dumpCommandPath = 'mysqldump';
         if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
@@ -40,7 +40,7 @@ class BackupController extends Controller
 
         // Create temporary file
         $tempFile = tempnam(sys_get_temp_dir(), 'sql');
-        
+
         // Build command
         // Note: Using --column-statistics=0 is often needed for compatibility
         $command = sprintf(
@@ -59,13 +59,13 @@ class BackupController extends Controller
         exec($command, $output, $returnVar);
 
         if ($returnVar !== 0) {
-           // Fallback: PHP Based Backup (Simple) if mysqldump fails
-           // This is a basic fallback for demo purposes. 
-           // For a robust system, we should handle errors better.
-           // However, let's try to stream a response.
-           
-           Log::error("Backup failed with code $returnVar. Output: " . implode("\n", $output));
-           return back()->with('error', 'Gagal membuat backup database. Pastikan mysqldump terinstall/path benar.');
+            // Fallback: PHP Based Backup (Simple) if mysqldump fails
+            // This is a basic fallback for demo purposes. 
+            // For a robust system, we should handle errors better.
+            // However, let's try to stream a response.
+
+            Log::error("Backup failed with code $returnVar. Output: " . implode("\n", $output));
+            return back()->with('error', 'Gagal membuat backup database. Pastikan mysqldump terinstall/path benar.');
         }
 
         return response()->download($tempFile, $filename)->deleteFileAfterSend(true);
@@ -81,7 +81,7 @@ class BackupController extends Controller
         ]);
 
         $file = $request->file('backup_file');
-        
+
         // Read file content
         $sql = file_get_contents($file->getRealPath());
 
@@ -90,7 +90,7 @@ class BackupController extends Controller
         // For restore, executing statements via DB facade is often "good enough" for small DBs, 
         // but can fail on huge files or strictly formatted dumps (DELIMITER etc).
         // Let's try raw DB statements.
-        
+
         try {
             DB::unprepared($sql);
             return back()->with('success', 'Database berhasil direstore.');
@@ -105,6 +105,7 @@ class BackupController extends Controller
         }
         $request->validate([
             'admin_password' => 'required',
+            'reset_mode' => 'required|in:all,except_users',
         ]);
 
         // Verify Admin Password
@@ -113,6 +114,8 @@ class BackupController extends Controller
             return back()->with('error', 'Password admin salah. Konfirmasi gagal.');
         }
 
+        $resetMode = $request->reset_mode;
+
         try {
             DB::statement('SET FOREIGN_KEY_CHECKS=0;');
 
@@ -120,19 +123,33 @@ class BackupController extends Controller
             $dbName = config('database.connections.mysql.database');
             $tableKey = "Tables_in_" . $dbName;
 
-            foreach ($tables as $table) {
-                // Determine the correct property to access depending on fetch mode
-                // usually it is Tables_in_dbname
-                $tableName = $table->$tableKey ?? current((array)$table);
+            // Tables that should never be truncated
+            $skipTables = ['migrations'];
 
-                if ($tableName !== 'users' && $tableName !== 'migrations') {
+            // If mode is except_users, also preserve the users table
+            if ($resetMode === 'except_users') {
+                $skipTables[] = 'users';
+            }
+
+            foreach ($tables as $table) {
+                $tableName = $table->$tableKey ?? current((array) $table);
+
+                if (!in_array($tableName, $skipTables)) {
                     DB::table($tableName)->truncate();
                 }
             }
 
             DB::statement('SET FOREIGN_KEY_CHECKS=1;');
 
-            Log::info("Database reset by user ID: " . $user->id);
+            Log::info("Database reset (mode: {$resetMode}) by user ID: " . $user->id);
+
+            if ($resetMode === 'all') {
+                // Users table was deleted, force logout
+                \Illuminate\Support\Facades\Auth::guard('web')->logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+                return redirect('/login')->with('success', 'Database berhasil direset. Semua data termasuk User telah dihapus.');
+            }
 
             return back()->with('success', 'Database berhasil direset. Semua data kecuali User telah dihapus.');
 
