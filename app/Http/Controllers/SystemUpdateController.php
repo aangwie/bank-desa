@@ -13,9 +13,23 @@ class SystemUpdateController extends Controller
         if (auth()->user()->role !== 'admin') {
             abort(403);
         }
+        // Deteksi otomatis repository & branch dari git lokal
+        $detectedRepo = $this->detectRepo();
+        $detectedBranch = $this->detectBranch();
+
+        if ($detectedRepo) {
+            Setting::updateOrCreate(['key' => 'github_repo_url'], ['value' => $detectedRepo]);
+        }
+        if ($detectedBranch) {
+            Setting::updateOrCreate(['key' => 'github_branch'], ['value' => $detectedBranch]);
+        }
+
         $settings = Setting::whereIn('key', [
             'github_token', 'github_repo_url', 'github_branch'
         ])->pluck('value', 'key');
+
+        $currentRepo = $detectedRepo ?? ($settings['github_repo_url'] ?? null);
+        $currentBranch = $detectedBranch ?? ($settings['github_branch'] ?? 'main');
 
         // Get current local commit hash
         try {
@@ -31,7 +45,7 @@ class SystemUpdateController extends Controller
             $status = 'Not a git repository or git command failed.';
         }
 
-        return view('admin.system.update', compact('settings', 'currentCommit', 'status'));
+        return view('admin.system.update', compact('settings', 'currentCommit', 'status', 'currentRepo', 'currentBranch'));
     }
 
     public function updateSettings(Request $request)
@@ -40,19 +54,26 @@ class SystemUpdateController extends Controller
             abort(403);
         }
         $validated = $request->validate([
-            'github_repo_url' => 'required|string', // e.g., aangwie/bank-desa
-            'github_branch' => 'required|string',
             'github_token' => 'nullable|string', // Nullable to allow keeping existing
         ]);
 
-        Setting::updateOrCreate(['key' => 'github_repo_url'], ['value' => $validated['github_repo_url']]);
-        Setting::updateOrCreate(['key' => 'github_branch'], ['value' => $validated['github_branch']]);
-        
-        if (!empty($validated['github_token'])) {
-            Setting::updateOrCreate(['key' => 'github_token'], ['value' => $validated['github_token']]);
+        // Repository & branch selalu mengikuti git lokal, tidak diisi manual
+        $repo = $this->detectRepo() ?? Setting::where('key', 'github_repo_url')->value('value');
+        $branch = $this->detectBranch() ?? Setting::where('key', 'github_branch')->value('value') ?? 'main';
+
+        if (!$repo) {
+            return back()->with('error', 'Repository tidak dapat dideteksi otomatis. Pastikan folder aplikasi adalah git repository dengan remote origin.');
         }
 
-        return back()->with('success', 'Pengaturan GitHub berhasil disimpan.');
+        Setting::updateOrCreate(['key' => 'github_repo_url'], ['value' => $repo]);
+        Setting::updateOrCreate(['key' => 'github_branch'], ['value' => $branch]);
+
+        $token = $validated['github_token'] ?? null;
+        if (!empty($token) && $token !== '********') {
+            Setting::updateOrCreate(['key' => 'github_token'], ['value' => $token]);
+        }
+
+        return back()->with('success', 'Token GitHub berhasil disimpan. Repository dan branch terisi otomatis.');
     }
 
     public function check()
@@ -177,6 +198,56 @@ class SystemUpdateController extends Controller
         } catch (\Exception $e) {
             return back()->with('error', 'Gagal menjalankan migrasi: ' . $e->getMessage());
         }
+    }
+
+    private function detectRepo(): ?string
+    {
+        try {
+            $remote = trim($this->execGit('git remote get-url origin'));
+        } catch (\Exception $e) {
+            try {
+                $remote = trim($this->execGit('git config --get remote.origin.url'));
+            } catch (\Exception $e2) {
+                return null;
+            }
+        }
+
+        return $this->parseRepoFromUrl($remote);
+    }
+
+    private function detectBranch(): ?string
+    {
+        foreach (['git rev-parse --abbrev-ref HEAD', 'git branch --show-current'] as $command) {
+            try {
+                $branch = trim($this->execGit($command));
+                if ($branch !== '' && $branch !== 'HEAD') {
+                    return $branch;
+                }
+            } catch (\Exception $e) {
+                // coba perintah berikutnya
+            }
+        }
+
+        return null;
+    }
+
+    private function parseRepoFromUrl(string $url): ?string
+    {
+        $url = trim($url);
+        if ($url === '') {
+            return null;
+        }
+
+        // Format SSH: git@github.com:owner/repo.git
+        if (preg_match('#github\.com[:/](.+?)(?:\.git)?$#i', $url, $matches)) {
+            return trim($matches[1], '/');
+        }
+
+        // Format HTTPS / URL lain
+        $repo = preg_replace('#^(https?://)?([^/]*github\.com/)#i', '', $url);
+        $repo = preg_replace('/\.git$/i', '', $repo);
+
+        return trim($repo, '/') ?: null;
     }
 
     private function initGit($remoteUrl)

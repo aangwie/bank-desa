@@ -30,17 +30,19 @@
                     @csrf
                     <div class="space-y-4">
                         <div>
-                            <label class="block text-sm font-medium text-slate-400 mb-2">Repository (User/Repo)</label>
-                            <input type="text" name="github_repo_url" value="{{ $settings['github_repo_url'] ?? '' }}"
-                                class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-4 py-3 focus:outline-none focus:border-blue-500 transition-colors text-sm"
+                            <label class="block text-sm font-medium text-slate-400 mb-2">Repository (Otomatis)</label>
+                            <input type="text" value="{{ $currentRepo ?? $settings['github_repo_url'] ?? '-' }}" readonly
+                                class="w-full bg-slate-900/70 border border-slate-700 text-slate-400 rounded-xl px-4 py-3 focus:outline-none cursor-not-allowed text-sm"
                                 placeholder="username/repo-name">
+                            <p class="text-[10px] text-slate-500 mt-1">Terdeteksi otomatis dari remote git repository saat ini.</p>
                         </div>
 
                         <div>
-                            <label class="block text-sm font-medium text-slate-400 mb-2">Branch</label>
-                            <input type="text" name="github_branch" value="{{ $settings['github_branch'] ?? 'main' }}"
-                                class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-4 py-3 focus:outline-none focus:border-blue-500 transition-colors text-sm"
+                            <label class="block text-sm font-medium text-slate-400 mb-2">Branch (Otomatis)</label>
+                            <input type="text" value="{{ $currentBranch ?? $settings['github_branch'] ?? 'main' }}" readonly
+                                class="w-full bg-slate-900/70 border border-slate-700 text-slate-400 rounded-xl px-4 py-3 focus:outline-none cursor-not-allowed text-sm"
                                 placeholder="main">
+                            <p class="text-[10px] text-slate-500 mt-1">Terdeteksi otomatis dari branch git yang sedang aktif.</p>
                         </div>
 
                         <div>
@@ -48,7 +50,7 @@
                             <input type="password" name="github_token" value="{{ isset($settings['github_token']) ? '********' : '' }}"
                                 class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-4 py-3 focus:outline-none focus:border-blue-500 transition-colors text-sm"
                                 placeholder="ghp_...">
-                            <p class="text-[10px] text-slate-500 mt-1">Token membutuhkan scope `repo` untuk private repository.</p>
+                            <p class="text-[10px] text-slate-500 mt-1">Cukup isi token ini. Token membutuhkan scope `repo` untuk private repository.</p>
                         </div>
 
                         <div class="pt-2">
