@@ -110,7 +110,7 @@ class SystemUpdateController extends Controller
                 }
             }
 
-            $this->execGit("git fetch origin $branch");
+            $fetchOutput = $this->execGit("git fetch origin $branch");
             
             // Check if HEAD exists
             try {
@@ -130,6 +130,11 @@ class SystemUpdateController extends Controller
             }
             
             $count = $commits ? count(explode("\n", trim($commits))) : 0;
+
+            $this->writeLog('Cek Pembaruan', [
+                'git fetch origin ' . $branch => $fetchOutput,
+                ($hasHead ? 'git log HEAD..origin/' . $branch : 'git log origin/' . $branch) . ' --oneline --no-merges' => $commits,
+            ]);
             
             return back()->with('check_result', [
                 'count' => $count,
@@ -174,12 +179,32 @@ class SystemUpdateController extends Controller
 
             // Force update structure: Fetch then Reset Hard
             // This overwrites local changes and untracked files that conflict
-            $this->execGit("git fetch origin $branch");
-            $output = $this->execGit("git reset --hard origin/$branch");
+            try {
+                $beforeCommit = trim($this->execGit('git rev-parse --short HEAD'));
+            } catch (\Exception $e) {
+                $beforeCommit = '(belum ada commit)';
+            }
+            $fetchOutput = $this->execGit("git fetch origin $branch");
+            $resetOutput = $this->execGit("git reset --hard origin/$branch");
+            $afterCommit = trim($this->execGit('git rev-parse --short HEAD'));
+            $changedFiles = $this->execGit('git show --stat --oneline HEAD');
+            $recentLog = $this->execGit('git log -n 10 --oneline --decorate');
+
+            $this->writeLog('Update Sistem', [
+                'git fetch origin ' . $branch => $fetchOutput,
+                'git reset --hard origin/' . $branch => $resetOutput,
+                'Commit sebelum update' => $beforeCommit,
+                'Commit sesudah update' => $afterCommit,
+                'Perubahan pada update terakhir' => $changedFiles,
+                'Riwayat commit terbaru' => $recentLog,
+            ]);
             
-            return back()->with('success', 'Update berhasil (Force Sync)! Output: ' . $output);
+            return back()->with('success', 'Update berhasil (Force Sync)! Commit: ' . $beforeCommit . ' -> ' . $afterCommit);
 
         } catch (\Exception $e) {
+            $this->writeLog('Update Sistem (Gagal)', [
+                'Error' => $e->getMessage(),
+            ]);
             return back()->with('error', 'Update gagal: ' . $e->getMessage());
         }
     }
@@ -193,11 +218,32 @@ class SystemUpdateController extends Controller
             // Using --force because in production Laravel requires it to run migrations
             \Illuminate\Support\Facades\Artisan::call('migrate', ['--force' => true]);
             $output = \Illuminate\Support\Facades\Artisan::output();
+
+            $this->writeLog('Migrasi Database', [
+                'php artisan migrate --force' => $output,
+            ]);
             
             return back()->with('success', 'Migrasi database berhasil dijalankan! Output: ' . $output);
         } catch (\Exception $e) {
+            $this->writeLog('Migrasi Database (Gagal)', [
+                'Error' => $e->getMessage(),
+            ]);
             return back()->with('error', 'Gagal menjalankan migrasi: ' . $e->getMessage());
         }
+    }
+
+    private function writeLog(string $title, array $entries): void
+    {
+        $body = '';
+        foreach ($entries as $label => $output) {
+            $body .= '$ ' . $label . "\n" . trim((string) $output) . "\n\n";
+        }
+
+        session(['update_log' => [
+            'title' => $title,
+            'time' => now()->format('d/m/Y H:i:s'),
+            'body' => rtrim($body) ?: '(tidak ada output)',
+        ]]);
     }
 
     private function detectRepo(): ?string

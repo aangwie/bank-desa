@@ -25,6 +25,14 @@
                     Pinjaman Aktif
                 </div>
             @endif
+        @elseif(in_array(auth()->user()->role, ['admin', 'pengelola']))
+            <button @click="$dispatch('open-modal', 'apply-loan-staff')"
+                class="px-5 py-2.5 bg-theme-primary hover:bg-theme-primary-hover text-white rounded-xl transition-all duration-200 flex items-center shadow-lg shadow-theme-primary/20">
+                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                </svg>
+                Ajukan Pinjaman Nasabah
+            </button>
         @endif
     </div>
 
@@ -474,4 +482,98 @@
             </div>
         </div>
     </div>
+
+    @if(in_array(auth()->user()->role, ['admin', 'pengelola']))
+    <!-- Modal logic (Apply Loan by Staff / Nasabah) -->
+    <div x-data="{ showModal: false }" @open-modal.window="if($event.detail === 'apply-loan-staff') showModal = true"
+        x-show="showModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div class="fixed inset-0 bg-black/60 backdrop-blur-sm" @click="showModal = false"></div>
+
+        <div class="relative bg-[#1e293b] rounded-3xl border border-slate-700/50 w-full max-w-md shadow-2xl overflow-hidden"
+            x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 scale-95"
+            x-transition:enter-end="opacity-100 scale-100">
+            <div class="p-6 border-b border-slate-700/50 flex justify-between items-center">
+                <h3 class="text-lg font-semibold text-white">Ajukan Pinjaman Nasabah</h3>
+                <button @click="showModal = false" class="text-slate-400 hover:text-white transition-colors">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div x-data='{
+                duration: {{ count($loanSchemes) > 0 ? $loanSchemes[0]->duration : ($settings["loan_duration"] ?? 12) }},
+                schemes: @json($loanSchemes),
+                globalRates: {
+                    interest_rate: {{ $settings["interest_rate"] ?? 2.0 }},
+                    savings_rate: {{ $settings["savings_rate"] ?? 1.0 }}
+                },
+                get currentSettings() {
+                    let matching = this.schemes.find(s => s.duration == this.duration);
+                    return matching || this.globalRates;
+                }
+            }'>
+                <form action="{{ route('loans.store') }}" method="POST" class="p-6 space-y-4">
+                    @csrf
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-1">Nama Nasabah</label>
+                        <select name="user_id" required
+                            class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-slate-200 focus:outline-none focus:ring-2 focus:ring-theme-primary/50">
+                            <option value="">-- Pilih Nasabah --</option>
+                            @forelse($users as $user)
+                                <option value="{{ $user->id }}">{{ $user->name }}{{ $user->nik ? ' - ' . $user->nik : '' }}</option>
+                            @empty
+                                <option value="" disabled>Tidak ada nasabah terdaftar</option>
+                            @endforelse
+                        </select>
+                        @if($users->isEmpty())
+                            <p class="text-[11px] text-amber-400 mt-1">Belum ada pengguna dengan role nasabah. Tambahkan terlebih dahulu di menu Kelola Pengguna.</p>
+                        @endif
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-1">Jumlah Pinjaman (Minimal Rp 100.000)</label>
+                        <input type="number" name="amount" required min="100000" step="50000"
+                            class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-slate-200 focus:outline-none focus:ring-2 focus:ring-theme-primary/50"
+                            placeholder="contoh: 1000000">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-1">Durasi (Bulan)</label>
+                        <select name="duration" x-model="duration" required
+                            class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-slate-200 focus:outline-none focus:ring-2 focus:ring-theme-primary/50">
+                            @forelse($loanSchemes as $scheme)
+                                <option value="{{ $scheme->duration }}">{{ $scheme->duration }} Bulan</option>
+                            @empty
+                                <option value="{{ $settings['loan_duration'] ?? 12 }}">{{ $settings['loan_duration'] ?? 12 }} Bulan (Global Default)</option>
+                            @endforelse
+                        </select>
+                    </div>
+
+                    <div class="bg-theme-primary/10 border border-theme-primary/20 rounded-xl p-4">
+                        <div class="text-xs text-slate-400 space-y-1">
+                            <p>
+                                <span class="font-semibold uppercase tracking-wider text-[10px] text-theme-primary">Bunga:</span>
+                                <span class="text-white font-bold" x-text="currentSettings.interest_rate + '%'"></span>
+                                <span class="text-[10px] ml-1">/ bulan</span>
+                            </p>
+                            <p>
+                                <span class="font-semibold uppercase tracking-wider text-[10px] text-theme-primary">S. Wajib:</span>
+                                <span class="text-white font-bold" x-text="currentSettings.savings_rate + '%'"></span>
+                                <span class="text-[10px] ml-1">/ bulan</span>
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="pt-4 flex justify-end gap-3">
+                        <button type="button" @click="showModal = false"
+                            class="px-6 py-2.5 text-slate-400 hover:text-white transition-colors">Batal</button>
+                        <button type="submit"
+                            class="px-8 py-2.5 bg-theme-primary hover:bg-theme-primary-hover text-white font-semibold rounded-xl transition-all shadow-lg shadow-theme-primary/20">Kirim Pengajuan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    @endif
 @endsection

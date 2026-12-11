@@ -23,7 +23,7 @@ class LoanController extends Controller
         }
 
         $loans = $query->orderBy('created_at', 'desc')->paginate(10);
-        $users = User::where('role', 'nasabah')->get();
+        $users = User::where('role', 'nasabah')->where('is_approved', true)->orderBy('name')->get();
         $settings = \App\Models\Setting::all()->pluck('value', 'key');
         $loanSchemes = \App\Models\LoanScheme::orderBy('duration', 'asc')->get();
 
@@ -44,24 +44,46 @@ class LoanController extends Controller
 
     public function store(Request $request)
     {
-        if (auth()->user()->role === 'pengawas') {
+        $authUser = auth()->user();
+
+        if ($authUser->role === 'pengawas') {
             return back()->with('error', 'Akses ditolak. Pengawas hanya memiliki hak akses lihat.');
         }
-        // Check if user has any unfinished loan
-        $existingLoan = Loan::where('user_id', Auth::id())
+
+        $isStaff = in_array($authUser->role, ['admin', 'pengelola']);
+
+        $rules = [
+            'amount' => 'required|numeric|min:100000',
+            'duration' => 'required|integer|min:1|max:60',
+        ];
+        if ($isStaff) {
+            $rules['user_id'] = 'required|exists:users,id';
+        }
+
+        $validated = $request->validate($rules);
+
+        // Admin/pengelola dapat mengajukan atas nama nasabah yang dipilih
+        $targetUserId = $isStaff ? $validated['user_id'] : $authUser->id;
+        $targetUser = User::find($targetUserId);
+
+        if (!$targetUser || $targetUser->role !== 'nasabah' || !$targetUser->is_approved) {
+            return back()->with('error', 'Nasabah yang dipilih tidak valid.');
+        }
+
+        // Check if the target user has any unfinished loan
+        $existingLoan = Loan::where('user_id', $targetUserId)
             ->whereIn('status', ['pending', 'approved', 'active'])
             ->exists();
 
         if ($existingLoan) {
-            return back()->with('error', 'Anda masih memiliki pinjaman yang belum lunas (Atau sedang menunggu persetujuan). Silakan lunasi terlebih dahulu.');
+            $message = $isStaff
+                ? 'Nasabah ' . $targetUser->name . ' masih memiliki pinjaman yang belum lunas atau sedang menunggu persetujuan.'
+                : 'Anda masih memiliki pinjaman yang belum lunas (Atau sedang menunggu persetujuan). Silakan lunasi terlebih dahulu.';
+
+            return back()->with('error', $message);
         }
 
-        $validated = $request->validate([
-            'amount' => 'required|numeric|min:100000',
-            'duration' => 'required|integer|min:1|max:60',
-        ]);
-
-        $validated['user_id'] = Auth::id();
+        $validated['user_id'] = $targetUserId;
         $validated['status'] = 'pending';
         
         // Resolve rates from schemes or fallback to global settings
@@ -78,7 +100,7 @@ class LoanController extends Controller
         $loan = Loan::create($validated);
 
         // WhatsApp Notification to Admin
-        app(WhatsAppService::class)->notifyLoanApplication(auth()->user(), $loan->amount, $loan->duration);
+        app(WhatsAppService::class)->notifyLoanApplication($targetUser, $loan->amount, $loan->duration);
 
         return redirect()->route('loans.index')->with('success', 'Pengajuan pinjaman berhasil dikirim.');
     }

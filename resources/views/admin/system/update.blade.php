@@ -203,4 +203,33 @@
             </div>
         </div>
     </div>
+
+    <!-- Terminal Log -->
+    <div class="mt-6 md:mt-8">
+        <div class="bg-[#0b1220] rounded-3xl border border-slate-700/50 shadow-xl overflow-hidden">
+            <div class="flex items-center justify-between px-4 py-3 border-b border-slate-700/50 bg-slate-900/70">
+                <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-red-500/80"></span>
+                    <span class="w-3 h-3 rounded-full bg-amber-500/80"></span>
+                    <span class="w-3 h-3 rounded-full bg-green-500/80"></span>
+                    <h3 class="text-sm font-bold text-slate-200 ml-2">
+                        Terminal Log
+                        @if(session('update_log'))
+                            - {{ session('update_log')['title'] }}
+                        @endif
+                    </h3>
+                </div>
+                @if(session('update_log'))
+                    <span class="text-[10px] text-slate-500">{{ session('update_log')['time'] }}</span>
+                @endif
+            </div>
+            @if(session('update_log'))
+                <pre class="p-4 text-xs md:text-sm text-green-400 font-mono overflow-x-auto whitespace-pre-wrap max-h-96 overflow-y-auto custom-scrollbar">{{ session('update_log')['body'] }}</pre>
+            @else
+                <div class="p-4 text-xs md:text-sm text-slate-500 font-mono">
+                    $ Log terminal akan tampil di sini setelah menjalankan Cek Pembaruan, Install Update, atau Run Migration.
+                </div>
+            @endif
+        </div>
+    </div>
 @endsection
