@@ -139,7 +139,7 @@ class LoanController extends Controller
         return back()->with('success', 'Pengajuan pinjaman telah ditolak.');
     }
 
-    public function disburse(Loan $loan)
+    public function disburse(Request $request, Loan $loan)
     {
         if (!in_array(auth()->user()->role, ['admin', 'pengelola'])) {
             abort(403);
@@ -149,9 +149,15 @@ class LoanController extends Controller
             return back()->with('error', 'Hanya pinjaman yang telah disetujui yang dapat dicairkan.');
         }
 
+        $validated = $request->validate([
+            'start_date' => 'required|date',
+        ]);
+
+        $startDate = Carbon::parse($validated['start_date']);
+
         $loan->update([
             'status' => 'active',
-            'disbursed_at' => now(),
+            'disbursed_at' => $startDate,
         ]);
 
         // Generate installments with rounding correction
@@ -175,7 +181,7 @@ class LoanController extends Controller
                 'amount_interest' => $details['interest'],
                 'amount_savings' => $details['savings'],
                 'total_amount' => $actualPrincipal + $details['interest'] + $details['savings'],
-                'due_date' => now()->addMonths($i),
+                'due_date' => $startDate->copy()->addMonths($i),
                 'status' => 'unpaid',
             ]);
         }
@@ -186,7 +192,7 @@ class LoanController extends Controller
             'credit' => 0,
             'debit' => $loan->amount,
             'source' => 'Pencairan Pinjaman #' . $loan->id,
-            'date' => now(),
+            'date' => $startDate,
             'description' => 'Pencairan pinjaman untuk ' . $loan->user->name,
         ]);
 
@@ -194,6 +200,59 @@ class LoanController extends Controller
         app(WhatsAppService::class)->notifyLoanDisbursed($loan->user, $loan->id, $loan->amount);
 
         return back()->with('success', 'Pinjaman telah dicairkan dan jadwal angsuran telah dibuat.');
+    }
+
+    public function cancelDisbursement(Loan $loan)
+    {
+        if (!in_array(auth()->user()->role, ['admin', 'pengelola'])) {
+            abort(403);
+        }
+
+        if ($loan->status !== 'active') {
+            return back()->with('error', 'Hanya pinjaman aktif yang dapat dibatalkan generate-nya.');
+        }
+
+        if ($loan->installments()->where('status', 'paid')->exists()) {
+            return back()->with('error', 'Generate pinjaman tidak dapat dibatalkan karena sudah ada angsuran yang dibayar.');
+        }
+
+        // Hapus jadwal angsuran yang sudah dibuat
+        $loan->installments()->delete();
+
+        // Hapus pencatatan modal pada pencairan pinjaman
+        \App\Models\Capital::where('source', 'Pencairan Pinjaman #' . $loan->id)->delete();
+
+        // Kembalikan status ke disetujui
+        $loan->update([
+            'status' => 'approved',
+            'disbursed_at' => null,
+        ]);
+
+        return back()->with('success', 'Generate pinjaman berhasil dibatalkan. Pinjaman kembali berstatus disetujui.');
+    }
+
+    public function cancelApproval(Loan $loan)
+    {
+        if (!in_array(auth()->user()->role, ['admin', 'pengelola'])) {
+            abort(403);
+        }
+
+        if ($loan->status !== 'approved') {
+            return back()->with('error', 'Hanya pinjaman berstatus disetujui yang dapat dibatalkan persetujuannya.');
+        }
+
+        if ($loan->installments()->exists()) {
+            return back()->with('error', 'Persetujuan tidak dapat dibatalkan karena jadwal angsuran sudah dibuat.');
+        }
+
+        // Hapus persetujuan dan kembalikan ke pengajuan
+        $loan->update([
+            'status' => 'pending',
+            'approved_at' => null,
+            'disbursed_at' => null,
+        ]);
+
+        return back()->with('success', 'Persetujuan pinjaman berhasil dihapus. Pinjaman kembali menunggu persetujuan.');
     }
 
     public function payInstallment(Request $request, LoanInstallment $installment)

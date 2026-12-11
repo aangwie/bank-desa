@@ -83,6 +83,8 @@ Route::middleware(['auth'])->group(function () {
     Route::resource('loans', LoanController::class);
     Route::post('loans/{loan}/approve', [LoanController::class, 'approve'])->name('loans.approve');
     Route::post('loans/{loan}/disburse', [LoanController::class, 'disburse'])->name('loans.disburse');
+    Route::post('loans/{loan}/cancel-disbursement', [LoanController::class, 'cancelDisbursement'])->name('loans.cancel-disbursement');
+    Route::post('loans/{loan}/cancel-approval', [LoanController::class, 'cancelApproval'])->name('loans.cancel-approval');
     Route::post('installments/{installment}/pay', [LoanController::class, 'payInstallment'])->name('installments.pay');
     Route::post('installments/{installment}/cancel-pay', [LoanController::class, 'cancelInstallmentPayment'])->name('installments.cancel');
     Route::post('installments/{installment}/mitigate', [LoanController::class, 'mitigate'])->name('installments.mitigate');

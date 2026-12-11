@@ -26,6 +26,7 @@ class DatabaseSeeder extends Seeder
             'alamat' => 'Alamat Admin',
             'kode' => 'ABC12',
             'phone' => '081234567890',
+			'is_approved' => '1',
         ]);
     }
 }
